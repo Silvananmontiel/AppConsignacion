@@ -1,0 +1,73 @@
+<?php
+
+use App\Livewire\Settings\Appearance;
+use App\Livewire\Settings\Password;
+use App\Livewire\Settings\Profile;
+use App\Livewire\users\UserCreate;
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\ReporteController;
+use App\Livewire\FormularioRporte; // Asumo que el nombre de la clase es FormularioRporte
+use App\Livewire\ListaReportes;
+use App\Livewire\Ajustes;
+use App\Livewire\Historial;
+use App\Livewire\Proveedores;
+use App\Livewire\ArticuloProveedores;
+use App\Livewire\FacturaProveedor;
+use App\Livewire\FacturaAdmin;
+use App\Livewire\DetalleFacturas;
+use App\Livewire\VerVentas;
+use App\Livewire\Costo_articulo;
+use App\Livewire\ImportadorArticulos;
+use App\Livewire\ImportadorCostos;
+
+
+
+
+Route::get('/', function () {
+    return Auth::check() ? redirect()->route('dashboard') : redirect()->route('login');
+})->name('home');
+
+Route::view('dashboard', 'dashboard')
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard');
+
+// Ruta para el componente Livewire de página completa
+// Asegúrate de que el nombre de la clase sea FormularioReporte (con 'e') si es así en tu archivo
+Route::get('/formulario', FormularioRporte::class)->middleware(['auth', 'verified', 'role:sistemas|compras'])->name('formulario');
+Route::get('/ImportadorArticulos', ImportadorArticulos::class)->middleware(['auth', 'verified', 'role:sistemas|compras'])->name('ImportadorArticulos');
+Route::get('/reportes', ListaReportes::class)->middleware(['auth', 'verified',  'role:sistemas|compras'])->name('reportes');
+Route::get('/historial/{reporte?}', Historial::class)->middleware(['auth', 'verified',  'role:sistemas|compras'])->name('historial');
+
+// Rutas de Proveedores
+Route::get('/proveedores', Proveedores::class)->middleware(['auth', 'verified', 'role:sistemas|compras|administracion'])->name('proveedores'); // Ruta principal de proveedores
+Route::get('/proveedores/{proveedorId}/articulos', ArticuloProveedores::class)->middleware(['auth', 'verified',  'role:sistemas|compras|administracion'])->name('proveedores.articulos'); // Ruta para artículos de un proveedor
+
+// Rutas de Facturas y Ventas
+Route::get('/facturaProveedor', FacturaProveedor::class)->middleware(['auth', 'verified',  'role:sistemas|proveedor|compras|administracion'])->name('facturaProveedor');
+Route::get('/factura-Admin', FacturaAdmin::class)->middleware(['auth', 'verified',  'role:sistemas|administracion|compras'])->name('factura-Admin');
+Route::get('/detalle-facturas/{reporte}/{proveedor}', DetalleFacturas::class)->middleware(['auth', 'verified',  'role:sistemas|administracion|proveedor|compras'])->name('detalle.facturas');
+Route::get('/importar-costos', ImportadorCostos::class)->middleware(['auth', 'verified', 'role:sistemas|compras'])->name('importar.costos');
+
+// **IMPORTANTE: RUTA CORREGIDA PARA VerVentas**
+// Solo debe haber una ruta con el nombre 'ver-ventas' y debe incluir los parámetros
+Route::get('/ver-ventas/{reporte}/{proveedor}', VerVentas::class)->middleware(['auth', 'verified', 'role:sistemas|administracion|proveedor|compras'])->name('ver-ventas');
+
+// Rutas de Ajustes
+Route::get('/ajustes/{reporte}', Ajustes::class)->middleware(['auth', 'verified', 'role:sistemas|compras'])->name('ajustes');
+
+
+Route::post('/api/importar-excel', [ReporteController::class, 'iniciarImportacion'])->name('iniciar-importacion');
+Route::get('/api/import-progress/{batchId}', [ReporteController::class, 'importProgress'])->name('importar-progreso');
+// -
+
+Route::middleware(['auth'])->group(function () {
+    Route::redirect('settings', 'settings/profile');
+
+    Route::get('settings/profile', Profile::class)->name('settings.profile');
+    Route::get('settings/password', Password::class)->name('settings.password');
+    Route::get('settings/appearance', Appearance::class)->name('settings.appearance');
+    Route::get('users/create', UserCreate::class)->middleware('auth', 'role:sistemas')->name('users.create');
+    
+});
+
+require __DIR__.'/auth.php';
