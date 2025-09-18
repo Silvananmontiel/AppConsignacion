@@ -6,6 +6,7 @@ use Livewire\Component;
 use App\Models\Proveedor;
 use App\Models\Articulo;
 use App\Models\Costo_articulo;
+use Illuminate\Support\Collection;
 
 class ArticuloProveedores extends Component
 {
@@ -13,13 +14,13 @@ class ArticuloProveedores extends Component
     public $proveedor;
     public $articulos;
 
-    public $searchCodigo = '';
-    public $articulosBuscados;
+    public string $searchCodigo = '';
+    public Collection $articulosBuscados;
 
     // Modal Ver Precios
     public bool $showPreciosModal = false;
     public ?Articulo $articuloToViewPrices = null;
-    public $costosArticuloToView = [];
+    public array $costosArticuloToView = [];
 
     // Formulario Añadir/Editar Costo
     public bool $showCostoForm = false;
@@ -40,11 +41,17 @@ class ArticuloProveedores extends Component
     public bool $showDeleteCostoConfirmationModal = false;
     public ?int $costoToDeleteId = null;
 
+    // --- PROPIEDADES PARA EL MODAL DE REASIGNACIÓN ---
+    public bool $showReasignarModal = false;
+    public ?Articulo $articuloToReasignar = null;
+    public $newProveedorId = null;
+    public array $allProveedores = [];
+
     public function mount($proveedorId)
     {
         $this->proveedorId = $proveedorId;
-        $this->loadProveedorAndArticulos();
         $this->articulosBuscados = collect();
+        $this->loadProveedorAndArticulos();
     }
 
     public function loadProveedorAndArticulos()
@@ -64,27 +71,40 @@ class ArticuloProveedores extends Component
 
     public function search()
     {
+        // Si el campo de búsqueda está vacío, no se muestran resultados filtrados.
         if (empty(trim($this->searchCodigo))) {
             $this->articulosBuscados = collect();
             return;
         }
 
+        // Buscamos en el proveedor actual, filtrando por código o descripción.
         $query = Articulo::query()
             ->where('id_proveedor', $this->proveedorId)
             ->with(['costos' => fn($q) => $q->orderBy('desde', 'desc')]);
 
-        if (!empty($this->searchCodigo)) {
-            $query->where('cod_articulo', 'like', '%' . trim($this->searchCodigo) . '%');
-        }
+        $searchTerm = '%' . trim($this->searchCodigo) . '%';
+        $query->where(function ($q) use ($searchTerm) {
+            $q->where('cod_articulo', 'like', $searchTerm)
+              ->orWhere('descripcion', 'like', $searchTerm);
+        });
 
         $this->articulosBuscados = $query->orderBy('cod_articulo', 'asc')->get();
     }
 
     public function render()
     {
+        // Elige qué lista de artículos mostrar: la de búsqueda o la lista completa.
         $articulosMostrar = $this->articulosBuscados->isNotEmpty() ? $this->articulosBuscados : $this->articulos;
 
-        return view('livewire.articulo-proveedores', ['articulos' => $articulosMostrar]);
+        return view('livewire.articulo-proveedores', [
+            'articulos' => $articulosMostrar,
+            'proveedor' => $this->proveedor, // <-- Agrega esto
+        ]);
+    }
+
+    public function updatedSearchCodigo($value)
+    {
+        $this->search();
     }
 
     public function openPreciosModal(string $codArticulo)
@@ -239,5 +259,60 @@ class ArticuloProveedores extends Component
         }
         $this->cancelDeleteArticulo();
         $this->loadProveedorAndArticulos();
+    }
+
+    /**
+     * Abre el modal para reasignar un proveedor a un artículo.
+     *
+     * @param string $codArticulo
+     */
+    public function openReasignarModal(string $codArticulo)
+    {
+        $this->articuloToReasignar = Articulo::with('proveedor')->where('cod_articulo', $codArticulo)->first();
+
+        if ($this->articuloToReasignar) {
+            // Cargar todos los proveedores excepto el actual
+            $this->allProveedores = Proveedor::where('id', '!=', $this->articuloToReasignar->id_proveedor)
+                                             ->orderBy('proveedor')
+                                             ->get()
+                                             ->toArray();
+            $this->newProveedorId = null; // Resetear selección previa
+            $this->resetValidation();
+            $this->showReasignarModal = true;
+        }
+    }
+
+    /**
+     * Cierra el modal de reasignación.
+     */
+    public function closeReasignarModal()
+    {
+        $this->showReasignarModal = false;
+        $this->reset(['articuloToReasignar', 'newProveedorId', 'allProveedores']);
+    }
+
+    /**
+     * Ejecuta la reasignación del proveedor.
+     */
+    public function reasignarProveedor()
+    {
+        $this->validate([
+            'newProveedorId' => 'required|exists:proveedores,id',
+        ], [
+            'newProveedorId.required' => 'Debes seleccionar un nuevo proveedor.',
+            'newProveedorId.exists' => 'El proveedor seleccionado no es válido.',
+        ]);
+
+        if ($this->articuloToReasignar) {
+            $this->articuloToReasignar->id_proveedor = $this->newProveedorId;
+            $this->articuloToReasignar->save();
+
+            session()->flash('message', '¡Artículo reasignado al nuevo proveedor exitosamente!');
+            
+            $this->closeReasignarModal();
+
+            // Refrescar la lista de artículos para que el artículo reasignado desaparezca de la vista actual
+            $this->loadProveedorAndArticulos();
+        }
     }
 }
