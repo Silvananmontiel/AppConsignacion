@@ -14,7 +14,8 @@
 
     {{-- Sección de Filtros --}}
     <div class="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-5 gap-4 p-4 items-end">
-        <div class="md:col-span-2"></div>
+        <div ></div>
+        <div ></div>
         <x-select
             wire:model.live="filtroMovimientos"
             label="Ajustes"

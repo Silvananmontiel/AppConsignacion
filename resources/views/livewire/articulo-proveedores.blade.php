@@ -95,4 +95,18 @@
     @include('livewire.modals.ver-costos')
     @include('livewire.modals.editar-articulo')
     @include('livewire.modals.reasignar-proveedor')
+
+    {{-- Modal de Confirmación para Eliminar Costo --}}
+    <x-modal name="deleteCostoConfirmationModal" wire:model="showDeleteCostoConfirmationModal" max-width="lg">
+        <x-card>
+            <h3 class="text-xl font-bold mb-4 text-gray-800 dark:text-gray-200">Confirmar Eliminación</h3>
+            <p class="text-gray-700 dark:text-gray-300 mb-6">¿Estás seguro de que deseas eliminar este registro de costo? Esta acción no se puede deshacer.</p>
+            <x-slot name="footer">
+                <div class="flex justify-end gap-x-4">
+                    <x-button flat slate label="Cancelar" wire:click="cancelDeleteCosto" />
+                    <x-button negative label="Eliminar" wire:click="deleteCosto" />
+                </div>
+            </x-slot>
+        </x-card>
+    </x-modal>
 </main>

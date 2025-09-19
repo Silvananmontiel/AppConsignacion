@@ -20,7 +20,7 @@ class ArticuloProveedores extends Component
     // Modal Ver Precios
     public bool $showPreciosModal = false;
     public ?Articulo $articuloToViewPrices = null;
-    public array $costosArticuloToView = [];
+    public Collection $costosArticuloToView;
 
     // Formulario Añadir/Editar Costo
     public bool $showCostoForm = false;
@@ -51,6 +51,7 @@ class ArticuloProveedores extends Component
     {
         $this->proveedorId = $proveedorId;
         $this->articulosBuscados = collect();
+        $this->costosArticuloToView = collect();
         $this->loadProveedorAndArticulos();
     }
 
@@ -111,7 +112,7 @@ class ArticuloProveedores extends Component
     {
         $this->articuloToViewPrices = Articulo::where('cod_articulo', $codArticulo)->first();
         if ($this->articuloToViewPrices) {
-            $this->costosArticuloToView = $this->articuloToViewPrices->costos()->orderBy('desde', 'desc')->get();
+            $this->costosArticuloToView = $this->articuloToViewPrices->costos()->orderBy('desde', 'desc')->get()->collect();
             $this->showPreciosModal = true;
         }
     }
@@ -120,7 +121,7 @@ class ArticuloProveedores extends Component
     {
         $this->showPreciosModal = false;
         $this->reset([
-            'articuloToViewPrices', 'costosArticuloToView', 'showCostoForm',
+            'articuloToViewPrices', 'showCostoForm',
             'editingCostoId', 'newCosto', 'newFechaDesde',
         ]);
         $this->resetValidation();
@@ -176,7 +177,7 @@ class ArticuloProveedores extends Component
             session()->flash('message', 'Nuevo costo agregado exitosamente.');
         }
 
-        $this->costosArticuloToView = $this->articuloToViewPrices->costos()->orderBy('desde', 'desc')->get();
+        $this->costosArticuloToView = $this->articuloToViewPrices->costos()->orderBy('desde', 'desc')->get()->collect();
         $this->cancelCostoForm();
     }
 
@@ -197,7 +198,7 @@ class ArticuloProveedores extends Component
         if ($this->costoToDeleteId) {
             Costo_articulo::destroy($this->costoToDeleteId);
             session()->flash('message', 'Costo eliminado exitosamente.');
-            $this->costosArticuloToView = $this->articuloToViewPrices->costos()->orderBy('desde', 'desc')->get();
+            $this->costosArticuloToView = $this->articuloToViewPrices->costos()->orderBy('desde', 'desc')->get()->collect();
         }
         $this->cancelDeleteCosto();
     }

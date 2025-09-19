@@ -1,8 +1,11 @@
 <?php
 
 namespace App\Livewire;
-
-
+ 
+ 
+use App\Mail\ReportePublicado;
+use App\Models\User;
+use Illuminate\Support\Facades\Mail;
 use App\Models\Reporte;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -35,24 +38,32 @@ class ListaReportes extends Component
      * @param Reporte $reporte
      * @return void
      */
-   public function togglePublicStatus(int $reporteId)
-{
-    $reporte = Reporte::find($reporteId);
-    if (!$reporte) {
-        session()->flash('message', 'Error: No se pudo encontrar el reporte.');
-        return;
+    public function togglePublicStatus(Reporte $reporte)
+    {
+        $reporte->is_public = !$reporte->is_public;
+        $reporte->save();
+ 
+        if ($reporte->is_public) {
+            // Si el reporte se acaba de publicar, enviamos la notificación.
+            $usersToNotify = User::role(['sistemas', 'proveedor'])->whereNotNull('email')->get();
+ 
+            // Nos aseguramos de que haya usuarios a quienes notificar
+            if ($usersToNotify->isNotEmpty()) {
+                foreach ($usersToNotify as $user) {
+                // Usamos `queue` para no ralentizar la interfaz del usuario.
+                // Asegúrate de tener configurado tu sistema de colas (queue).
+                Mail::to($user->email)->queue(new ReportePublicado($reporte));
+                }
+            }
+ 
+            session()->flash('message', 'Reporte publicado y notificaciones enviadas a los usuarios correspondientes.');
+        } else {
+            // Si se oculta, solo mostramos un mensaje.
+            session()->flash('message', 'El reporte ha sido ocultado.');
+        }
     }
-
-    $reporte->is_public = !$reporte->is_public;
-    $reporte->save();
-
-    session()->flash('message', 'Estado de publicación actualizado.');
-
-    // Resetear la página para que Livewire actualice el listado y que la tabla refleje el cambio
-    $this->resetPage();
-}
-
-
+ 
+ 
     /**
      * Renderiza el componente.
      *

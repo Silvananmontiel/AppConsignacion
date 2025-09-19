@@ -187,7 +187,9 @@ class Ajustes extends Component
                 if ($this->filtroMovimientos === 'Movimientos') {
                     $query->where(function ($q) {
                         $q->where('entradas', '>', 0)
-                          ->orWhere('salidas', '>', 0);
+                          ->orWhere('salidas', '>', 0)
+                          ->orWhere('compras', '>', 0)
+                          ->orWhere('ventas', '>', 0);
                     });
                 }
 

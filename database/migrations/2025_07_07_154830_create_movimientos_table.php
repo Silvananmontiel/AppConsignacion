@@ -19,7 +19,7 @@ return new class extends Migration
             $table->integer('entradas')->default(0);
             $table->integer('salidas')->default(0);
             $table->string('tienda');
-            $table->string('cod_articulo')->index()->constrained('articulos')->onDelete('cascade');
+            $table->string('cod_articulo');
             $table->foreignId('id_reporte')->constrained('reportes')->onDelete('cascade');
             $table->timestamps();
             $table->foreign('cod_articulo')->references('cod_articulo')->on('articulos')->onDelete('cascade');

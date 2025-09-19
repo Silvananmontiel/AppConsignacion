@@ -385,7 +385,7 @@ class Proveedores extends Component
 
     /**
      * Cierra el modal de asignación de tiendas.
-     */
+     */   
     public function closeGestionarTiendasModal()
     {
         $this->showTiendaAssignmentModal = false;
