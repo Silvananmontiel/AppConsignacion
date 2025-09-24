@@ -1,5 +1,5 @@
 {{-- Modal para Reasignar Proveedor --}}
-<x-modal name="reasignarProveedorModal" wire:model="showReasignarModal" max-width="lg">
+<x-modal name="reasignarProveedorModal" wire:model="showReasignarModal" max-width="lg" persistent>
     <x-card>
         @if ($articuloToReasignar)
             <h3 class="text-lg font-semibold text-gray-600 dark:text-gray-400 mb-4">
@@ -32,4 +32,3 @@
         @endif
     </x-card>
 </x-modal>
-

@@ -1,4 +1,4 @@
-<x-modal name="descuentoModal" wire:model="showDescuentoModal" max-width="lg">
+<x-modal name="descuentoModal" wire:model="showDescuentoModal" max-width="lg" persistent>
     <x-card title="Asignar Descuento al Proveedor">
         @if ($editingDescuentoProveedor)
             <div class="grid grid-cols-1 gap-4">

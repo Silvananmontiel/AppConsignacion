@@ -55,11 +55,62 @@ class FormularioRporte extends Component
     }
 
     /**
+     * Valida los encabezados de un archivo Excel contra una lista de columnas requeridas.
+     *
+     * @param string $filePath La ruta temporal del archivo subido.
+     * @param array $columnasRequeridas Las columnas que deben estar presentes en el encabezado.
+     * @param array &$missingColumns (Por referencia) Se llena con las columnas faltantes.
+     * @return bool Devuelve true si todos los encabezados son válidos, de lo contrario false.
+     */
+    public function validarEncabezados(string $filePath, array $columnasRequeridas, array &$missingColumns = []): bool
+    {
+        try {
+            // Obtiene los encabezados de la primera hoja del archivo Excel.
+            $headers = SimpleExcelReader::create($filePath)->getHeaders();
+
+            if (empty($headers)) {
+                $missingColumns = $columnasRequeridas;
+                return false;
+            }
+
+            // Sanitiza los encabezados leídos (quita espacios, convierte a mayúsculas).
+            $sanitizedHeaders = array_map(fn($h) => trim(strtoupper($h)), $headers);
+
+            // Comprueba si todas las columnas requeridas existen en los encabezados del archivo.
+            $missingColumns = array_diff(array_map('strtoupper', $columnasRequeridas), $sanitizedHeaders);
+
+            return empty($missingColumns);
+        } catch (\Exception $e) {
+            Log::error('Error validando encabezados de Excel: ' . $e->getMessage(), ['path' => $filePath]);
+            $missingColumns = $columnasRequeridas; // Asumimos que todas faltan si hay un error de lectura.
+            return false;
+        }
+    }
+
+    /**
      * Inicia el proceso de creación del reporte y despacho de trabajos.
      */
     public function crearReporte()
     {
         $this->validate();
+
+        // --- INICIO: Validación de encabezados de los archivos Excel ---
+        $columnasVentas = ['ARTICULO', 'DESCRIPCION', 'STOCK INIC', 'COMPRAS', 'ENTRADAS', 'VENTAS', 'SALIDAS', 'STOCK F'];
+        $faltantesVentas = [];
+        if (!$this->validarEncabezados($this->archivo_ventas->getRealPath(), $columnasVentas, $faltantesVentas)) {
+            session()->flash('error', 'El archivo de ventas no cumple con el formato correcto. Valide las siguientes columnas: ' . implode(', ', $faltantesVentas));
+            $this->resetFileInputs();
+            return;
+        }
+
+        $columnasMovimientos = ['TIPO OP', 'ID USUARIO', 'FECHA', 'ENTRADAS', 'SALIDAS', 'CODIGO ARTICULO'];
+        $faltantesMovimientos = [];
+        if (!$this->validarEncabezados($this->archivo_movimientos->getRealPath(), $columnasMovimientos, $faltantesMovimientos)) {
+            session()->flash('error', 'El archivo de movimientos no cumple con el formato correcto. Valide las siguientes columnas: :  ' . implode(', ', $faltantesMovimientos));
+            $this->resetFileInputs();
+            return;
+        }
+        // --- FIN: Validación de encabezados ---
 
         $this->isImporting = true;
         $this->progress = 0;
@@ -79,45 +130,35 @@ class FormularioRporte extends Component
                 'progreso_movimiento' => 0
             ]);
 
+            // 2. Guardar los archivos temporalmente y obtener sus rutas relativas
             $ventasPath = $this->archivo_ventas->store('temp_imports');
-            $absolutePath = storage_path('app/private/' . $ventasPath);
             $movimientosPath = $this->archivo_movimientos->store('temp_imports');
-            $movimientosAbsolutePath = storage_path('app/private/' . $movimientosPath);
-            ProcessVentasImport::dispatch($reporte, $absolutePath, $movimientosAbsolutePath);
 
-            // Excel::import(new VentasImport($reporte, (string) Str::uuid(), $movimientosPath), $this->archivo_ventas);
+            // 3. Despachar los trabajos de importación dentro de un lote de Laravel
+            // Cada importador recibirá el ID del reporte y la ruta del archivo.
+            $batch = Bus::batch([
+                new ProcessVentasImport($reporte->id, (string) Str::uuid(), $ventasPath),
+                new ProcessMovimientosImport($reporte->id, (string) Str::uuid(), $movimientosPath)
+            ])->then(function ($batch) use ($reporte) {
+                // Se ejecuta cuando todos los trabajos en el lote han sido completados exitosamente.
+                $reporte->update(['estado' => 'Carga Completada']);
+                Log::info('Importación completada para reporte ID: ' . $reporte->id);
+            })->catch(function ($batch, $exception) use ($reporte) {
+                // Se ejecuta si algún trabajo en el lote falla.
+                $reporte->update(['estado' => 'fallido']);
+                Log::error('Importación fallida para reporte ID: ' . $reporte->id, [
+                    'error' => $exception->getMessage()
+                ]);
+            })->finally(function ($batch) use ($reporte, $ventasPath, $movimientosPath) {
+                // Se ejecuta siempre, al final del lote (éxito o fallo).
+                // Limpiamos los archivos temporales.
+                Storage::delete([$ventasPath, $movimientosPath]);
+                Log::info('Proceso finalizado y limpieza de archivos para reporte ID: ' . $reporte->id);
+            })->dispatch();
 
-
-
-
-            // 2. Store files in temporary disk first
-            // $ventasPath = $this->archivo_ventas->store('temp_imports');
-            // $movimientosPath = $this->archivo_movimientos->store('temp_imports');
-            // 3. Dispatch import jobs with file paths instead of file objects
-            // $batch = Bus::batch([
-            //     new ProcessVentasImport($reporte->id, (string) Str::uuid(), $ventasPath),
-            //     new ProcessMovimientosImport($reporte->id, (string) Str::uuid(), $movimientosPath)
-            // ])->then(function ($batch) use ($reporte) {
-            //     $reporte->update(['estado' => 'completado']);
-            //     Log::info('Importación completada para reporte ID: ' . $reporte->id);
-            // })->catch(function ($batch, $exception) use ($reporte) {
-            //     $reporte->update(['estado' => 'fallido']);
-            //     Log::error('Importación fallida para reporte ID: ' . $reporte->id, [
-            //         'error' => $exception->getMessage()
-            //     ]);
-            // })->finally(function ($batch) use ($reporte, $ventasPath, $movimientosPath) {
-            //     if ($reporte->estado === 'procesando') {
-            //         $reporte->update(['estado' => 'finalizado_con_advertencias']);
-            //     }
-
-            //     // Cleanup temporary files
-            //     Storage::delete([$ventasPath, $movimientosPath]);
-            //     Log::info('Proceso finalizado para reporte ID: ' . $reporte->id);
-            // })->dispatch();
-
-            // Update report with batch ID
-            // $reporte->update(['batch_id' => $batch->id]);
-            // $this->batchId = $batch->id;
+            // Actualizar el reporte con el ID del lote para poder consultar su progreso
+            $reporte->update(['batch_id' => $batch->id]);
+            $this->batchId = $batch->id;
 
             session()->flash('message', 'Archivos subidos. La importación ha comenzado en segundo plano.');
             $this->dispatch('import-started', batchId: $reporte->id);

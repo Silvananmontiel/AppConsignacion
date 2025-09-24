@@ -9,20 +9,22 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use App\Models\Venta;
+use App\Models\Reporte;
 use App\Models\Articulo;
 use Illuminate\Support\LazyCollection;
 use Spatie\SimpleExcel\SimpleExcelReader;
 use ZipArchive;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class ProcessVentasImport implements ShouldQueue
 {
     use Batchable, Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public function __construct(
-        public $reporte,
-        public $absolutePath,
-        public $movimientosPath
+        public int $reporteId,
+        public string $jobId,
+        public string $filePath
     ) {}
 
     /**
@@ -33,7 +35,7 @@ class ProcessVentasImport implements ShouldQueue
      */
     public function getWorksheetNames(): array
     {
-        $pFilename = $this->absolutePath;
+        $pFilename = Storage::path($this->filePath);
         $worksheetNames = [];
 
         if (!file_exists($pFilename)) {
@@ -52,7 +54,7 @@ class ProcessVentasImport implements ShouldQueue
                     foreach ($workbook->sheets->sheet as $sheet) {
                         $attributes = $sheet->attributes();
                         if (isset($attributes['name'])) {
-                            $worksheetNames[] = (string) $attributes['name'];
+                            $worksheetNames[] = trim((string) $attributes['name']);
                         }
                     }
                 }
@@ -68,13 +70,20 @@ class ProcessVentasImport implements ShouldQueue
 
     public function handle()
     {
+        $reporte = Reporte::find($this->reporteId);
+        if (!$reporte) {
+            Log::error("No se encontró el reporte con ID {$this->reporteId} en ProcessVentasImport.");
+            $this->fail("No se encontró el reporte con ID {$this->reporteId}.");
+            return;
+        }
+
         $start = microtime(true);
         logger('Start Job took: ' . (microtime(true) - $start) . ' seconds');
         $sheetNames = $this->getWorksheetNames();
         logger('get sheet names: ' . (microtime(true) - $start) . ' seconds');
 
         $today = now();
-        $file = SimpleExcelReader::create($this->absolutePath);
+        $file = SimpleExcelReader::create(Storage::path($this->filePath));
 
         $existingArticleCodes = Articulo::pluck('cod_articulo')->all();
         $existingArticleCodes = array_flip($existingArticleCodes);
@@ -130,7 +139,7 @@ class ProcessVentasImport implements ShouldQueue
                             }
 
                             return [
-                                'id_reporte'    => $this->reporte->id,
+                                'id_reporte'    => $this->reporteId,
                                 'cod_articulo'  => $codArticuloPadded,
                                 'stock_inicial' => $this->sanitizeNumeric($row['STOCK INIC'] ?? 0),
                                 'compras'       => $this->sanitizeNumeric($row['COMPRAS'] ?? 0),
@@ -158,7 +167,6 @@ class ProcessVentasImport implements ShouldQueue
                     }
                 });
         }
-        ProcessMovimientosImport::dispatch($this->reporte, $this->movimientosPath);
     }
 
     private function sanitizeNumeric($value, float $default = 0.0): float

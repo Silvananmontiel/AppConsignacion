@@ -12,10 +12,26 @@
         <flux:text class="mt-2"></flux:text>
     </div>
 @role('sistemas|compras')
-    <div class="mb-5 flex justify-end">
-        {{-- Botón para abrir el modal para crear un nuevo proveedor --}}
-        <x-button icon="plus" light slate label="Nuevo Proveedor" wire:click="openModal" />
-    </div>
+   
+       {{-- Sección de Filtros y Acciones --}}
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 items-end justify-items-between bg-gray-50 dark:bg-gray-800 rounded-lg shadow-md mt-4">
+        {{-- Buscador --}}
+        <div class="w-full">
+            <x-input
+                icon="magnifying-glass"
+                label="Buscar"
+                placeholder="Buscar por nombre, RIF o correo..."
+                wire:model.live.debounce.300ms="search"
+            />
+        </div>
+    
+
+        {{-- Botón para abrir el modal de creación --}}
+        <div class="flex justify-end w-full">
+            <x-button icon="plus" light slate label="Añadir Proveedor" wire:click="openModal" />
+        </div>
+    </div><br>
+ 
 @endrole
     <div class="relative h-full flex-1 overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-700">
         <div class="overflow-x-auto">
@@ -74,7 +90,7 @@
     @include('livewire.modals.anadir-art-proveedor')
     @include('livewire.modals.gestionar-tiendas-proveedor')
     @include('livewire.modals.asignar-descuento-proveedor')
-    <x-modal name="deleteConfirmationModal" wire:model="showDeleteConfirmationModal" max-width="lg">
+    <x-modal name="deleteConfirmationModal" wire:model="showDeleteConfirmationModal" max-width="lg" persistent>
         <x-card>
             <h3 class="text-xl font-bold mb-4 text-gray-800 dark:text-gray-200">Confirmar Eliminación</h3>
             <p class="text-gray-700 dark:text-gray-300 mb-6">¿Estás seguro de que deseas eliminar este proveedor? Esta acción también eliminará todos los artículos asociados.</p>

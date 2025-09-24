@@ -40,6 +40,9 @@ class Proveedores extends Component
     public ?Proveedor $editingDescuentoProveedor = null;
     public $descuentoValue = 0;
 
+    // Propiedad para el filtro de búsqueda
+    public string $search = '';
+
     /**
      * Validation rules for the form fields.
      * Dynamically adjusted for the 'unique' rule in case of editing.
@@ -61,7 +64,7 @@ class Proveedores extends Component
             'nombre' => 'required|string|max:255',
             // NEW: Validation for the email field
             'correo' => [
-                'nullable', // Allow email to be empty
+                'required', // Ahora es obligatorio
                 'email',
                 'max:255',
                 // Unique rule for email, ignoring the current supplier's email if editing
@@ -77,6 +80,7 @@ class Proveedores extends Component
                 'required',
                 'string',
                 'max:50',
+                'min:5',
                 'unique:articulos,cod_articulo', // Validate uniqueness in the 'articulos' table
             ];
             $rules['articuloDescripcion'] = 'required|string|max:500';
@@ -110,6 +114,7 @@ class Proveedores extends Component
         'articuloCodigo.string' => 'El Código de Artículo debe ser una cadena de texto.',
         'articuloCodigo.max' => 'El Código de Artículo no debe exceder los :max caracteres.',
         'articuloCodigo.unique' => 'Ya existe un artículo con este código.',
+        'articuloCodigo.min' => 'El Código de Artículo debe tener al menos :min caracteres.',
         'articuloDescripcion.required' => 'El campo Descripción del Artículo es obligatorio.',
         'articuloDescripcion.string' => 'La Descripción del Artículo debe ser una cadena de texto.',
         'articuloDescripcion.max' => 'La Descripción del Artículo no debe exceder los :max caracteres.',
@@ -127,8 +132,20 @@ class Proveedores extends Component
      */
     public function render()
     {
-        // Get all suppliers to display in the table
-        $proveedores = Proveedor::all();
+        // Iniciar la consulta para los proveedores
+        $query = Proveedor::query();
+
+        // Aplicar el filtro de búsqueda si hay un término de búsqueda
+        if (trim($this->search)) {
+            $searchTerm = '%' . trim($this->search) . '%';
+            $query->where(function ($q) use ($searchTerm) {
+                $q->where('proveedor', 'like', $searchTerm)
+                  ->orWhere('rif', 'like', $searchTerm)
+                  ->orWhere('correo', 'like', $searchTerm);
+            });
+        }
+
+        $proveedores = $query->get();
         return view('livewire.proveedores', ['proveedores' => $proveedores]);
     }
 
@@ -329,7 +346,7 @@ class Proveedores extends Component
     {
         // Validate the article form data
         $this->validate([
-            'articuloCodigo' => 'required|string|max:50|unique:articulos,cod_articulo',
+            'articuloCodigo' => 'required|string|min:5|max:50|unique:articulos,cod_articulo',
             'articuloDescripcion' => 'required|string|max:500',
             'articuloPrecio' => 'required|numeric|min:0',
             'articuloFechaDesde' => 'required|date',

@@ -1,5 +1,5 @@
     {{-- Nuevo Modal para Añadir Artículo --}}
-    <x-modal name="articuloFormModal" wire:model="showArticuloModal" max-width="full">
+    <x-modal name="articuloFormModal" wire:model="showArticuloModal" max-width="full" persistent>
         <x-card>
             <h3 class="text-lg font-semibold text-gray-600 dark:text-gray-400 mb-4">Añadir Nuevo Producto</h3>
             <form wire:submit.prevent="saveArticulo">

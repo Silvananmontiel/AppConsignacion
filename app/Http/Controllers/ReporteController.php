@@ -57,8 +57,9 @@ class ReporteController extends Controller
             $batch = Bus::batch([
                 // (new VentasImport($reporte->id, $masterBatchId))->onQueue('imports')->onConnection('redis'), // o 'database'
             ])->then(function ($batch) use ($reporte) {
-                // Se ejecuta cuando todos los trabajos en el lote han sido completados exitosamente
-                $reporte->update(['estado' => 'completado']);
+                // Se ejecuta cuando todos los trabajos en el lote han sido completados exitosamente.
+                // Cambiamos el estado a 'Carga Completada' como solicitaste.
+                $reporte->update(['estado' => 'Carga Completada']);
                 Log::info('Lote de importación completado exitosamente para reporte ID: ' . $reporte->id);
             })->catch(function ($batch, $exception) use ($reporte) {
                 // Se ejecuta si algún trabajo en el lote falla

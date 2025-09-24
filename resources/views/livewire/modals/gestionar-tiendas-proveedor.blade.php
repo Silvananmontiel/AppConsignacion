@@ -1,4 +1,4 @@
-<x-modal name="tiendaAssignmentModal" wire:model="showTiendaAssignmentModal" max-width="2xl">
+<x-modal name="tiendaAssignmentModal" wire:model="showTiendaAssignmentModal" max-width="2xl" persistent>
     <x-card title="Gestionar Tiendas para Proveedor">
         @if (isset($assigningTiendasProveedor))
             <p class="mb-4 text-gray-700 dark:text-gray-300">

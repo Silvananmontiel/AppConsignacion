@@ -1,4 +1,4 @@
-    <x-modal name="proveedorFormModal" wire:model="showModal" max-width="full">
+    <x-modal name="proveedorFormModal" wire:model="showModal" max-width="full" persistent>
         <x-card>
             <h3 class="text-lg font-semibold text-gray-600 dark:text-gray-400 mb-4">
                 {{ $editingProveedorId ? 'Editar Proveedor' : 'Nuevo Proveedor' }}

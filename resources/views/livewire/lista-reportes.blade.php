@@ -24,6 +24,9 @@
                         <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                             Hasta 
                         </th>
+                        <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                            Estado 
+                        </th>
                         <th  scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                             Acciones 
                         </th>
@@ -43,10 +46,19 @@
                             <td class="px-6 py-4 text-center">
                                 <div class="text-sm text-gray-900 dark:text-gray-200">{{ $reporte->fecha_hasta->format('d/m/Y') }}</div>
                             </td>
+                            <td class="px-6 py-4 text-center">
+                                <div class="text-sm text-gray-900 dark:text-gray-200">{{ $reporte->estado }}</div>
+                            </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-center flex items-center justify-center space-x-3">
-                                {{-- ENLACE AL HISTORIAL DEL REPORTE ESPECÍFICO --}}
-                                <a href="{{ route('ajustes', $reporte) }}" class="text-gray-600 dark:text-gray-400 hover:underline mr-3" title="Configurar"> <i class="fa-solid fa-sliders"></i></a>
-                                <a href="{{ route('historial', ['reporte' => $reporte->id]) }}" class="text-gray-600 dark:text-gray-400 hover:underline mr-3" title="Historial de cambios"> <i class="fa-solid fa-clock-rotate-left"></i></a>
+                                {{-- Mostrar botón "Configurar" solo si el reporte NO está publicado --}}
+                                @if (!$reporte->is_public)
+                                    <a href="{{ route('ajustes', $reporte) }}" class="text-gray-600 dark:text-gray-400 hover:underline mr-3" title="Configurar">
+                                        <i class="fa-solid fa-sliders"></i>
+                                    </a>
+                                @endif
+                                <a href="{{ route('historial', ['reporte' => $reporte->id]) }}" class="text-gray-600 dark:text-gray-400 hover:underline mr-3" title="Historial de cambios">
+                                    <i class="fa-solid fa-clock-rotate-left"></i>
+                                </a>
                                 <button wire:click="delete({{ $reporte->id }})" wire:confirm="¿Estás seguro de que quieres eliminar este reporte?" class="text-gray-600 hover:underline cursor-pointer mr-6" title="Eliminar">
                                     <i class="fa-solid fa-trash-can"></i>
                                 </button>
@@ -55,7 +67,6 @@
                                     <i class="fa-solid fa-file-arrow-down"></i>&nbsp;Despublicar
                                     </button>
                                 @else
-                                    {{-- Si está oculto, mostrar el botón para publicar --}}
                                     <button wire:click="togglePublicStatus({{ $reporte->id }})" class="text-green-500 hover:text-green-700" title="Publicar">
                                         <i class="fa-solid fa-file-arrow-up"></i>&nbsp;Publicar &nbsp;&nbsp;
                                     </button>

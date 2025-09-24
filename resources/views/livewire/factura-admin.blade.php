@@ -193,24 +193,25 @@
 
                             <td class="px-6 py-2 whitespace-nowrap text-center">
                                 {{-- Acciones específicas por tienda (ej. descargar factura de esta tienda) --}}
-                                 <a class="text-gray-600 hover:underline mr-2" title="Ver Factura (Tienda)" href="#"
-                                       wire:click.prevent="viewInvoiceByTienda({{ $item['id_reporte'] }}, {{ $item['id_proveedor'] }}, '{{ $tiendaDetail['tienda_nombre'] }}')">
+                                @if ($tiendaDetail['invoice_exists'] && $tiendaDetail['invoice_path'])
+                                    <a class="text-gray-600 hover:underline mr-2" title="Ver Factura (Tienda)" href="{{ $tiendaDetail['invoice_path'] }}" target="_blank">
                                         <i class="fa-solid fa-eye"></i>
                                     </a>
-                                     @role('sistemas|administracion')
+                                    <a class="text-gray-500 hover:underline mr-2" title="Descargar Factura de Tienda" href="#"
+                                       wire:click.prevent="downloadInvoice({{ $item['id_reporte'] }}, {{ $item['id_proveedor'] }}, '{{ $tiendaDetail['tienda_nombre'] }}')">
+                                        <i class="fa-solid fa-download"></i> 
+                                    </a>
+                               
+                                @role('administracion')
                                 <a class="text-green-600 hover:underline mr-2" title="Marcar como Pagado (Tienda)" href="#"
                                        wire:click.prevent="markAsPaidByTienda({{ $item['id_reporte'] }}, {{ $item['id_proveedor'] }}, '{{ $tiendaDetail['tienda_nombre'] }}')">
                                         <i class="fa-solid fa-circle-check"></i>
                                     </a>
-                                     @endrole
-                                <a class="text-gray-500 hover:underline mr-2" title="Descargar Factura de Tienda" href="#"
-                                   wire:click.prevent="downloadInvoice({{ $item['id_reporte'] }}, {{ $item['id_proveedor'] }}, '{{ $tiendaDetail['tienda_nombre'] }}')">
-                                    <i class="fa-solid fa-download"></i> 
-                                </a>
-
+                                @endrole
                                 <a class="text-gray-500 hover:underline" title="Devolver Factura de Tienda" href="#"
    wire:click.prevent="openDevolutionModal({{ $item['id_reporte'] }}, {{ $item['id_proveedor'] }}, '{{ $tiendaDetail['tienda_nombre'] }}')">
     <i class="fa-solid fa-arrow-rotate-left"></i>
+     @endif
 </a>
                                
                             </td>
@@ -232,7 +233,7 @@
         </table>
     </div>
 </div>
-<x-modal name="devolutionModal" wire:model="showDevolutionModal" max-width="xl">
+<x-modal name="devolutionModal" wire:model="showDevolutionModal" max-width="xl" persistent>
     <x-card title="Devolver Factura">
         <div class="grid grid-cols-1 gap-4">
             <p class="text-gray-600 dark:text-gray-400">

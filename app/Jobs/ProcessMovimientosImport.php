@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Models\Reporte;
 use App\Models\Movimiento;
 use App\Models\Venta;
 use App\Models\Articulo;
@@ -18,19 +19,21 @@ use Carbon\Carbon;
 use PhpOffice\PhpSpreadsheet\Shared\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class ProcessMovimientosImport implements ShouldQueue
 {
     use Batchable, Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public function __construct(
-        public $reporte,
-        public $absolutePath,
+        public int $reporteId,
+        public string $jobId,
+        public string $filePath
     ) {}
 
     public function getWorksheetNames(): array
     {
-        $pFilename = $this->absolutePath;
+        $pFilename = Storage::path($this->filePath);
         $worksheetNames = [];
 
         if (!file_exists($pFilename)) {
@@ -49,7 +52,7 @@ class ProcessMovimientosImport implements ShouldQueue
                     foreach ($workbook->sheets->sheet as $sheet) {
                         $attributes = $sheet->attributes();
                         if (isset($attributes['name'])) {
-                            $worksheetNames[] = (string) $attributes['name'];
+                            $worksheetNames[] = trim((string) $attributes['name']);
                         }
                     }
                 }
@@ -64,6 +67,14 @@ class ProcessMovimientosImport implements ShouldQueue
 
     public function handle()
     {
+        $reporte = Reporte::find($this->reporteId);
+        if (!$reporte) {
+            Log::error("No se encontró el reporte con ID {$this->reporteId} en ProcessMovimientosImport.");
+            $this->fail("No se encontró el reporte con ID {$this->reporteId}.");
+            return;
+        }
+
+
         $start = microtime(true);
         logger('Start Job took: ' . (microtime(true) - $start) . ' seconds');
         $sheetNames = $this->getWorksheetNames();
@@ -77,7 +88,7 @@ class ProcessMovimientosImport implements ShouldQueue
 
         foreach ($sheetNames as $sheetName) {
             // Usamos noHeaderRow() para obtener datos crudos y evitar errores con encabezados de fecha.
-            $rawRows = SimpleExcelReader::create($this->absolutePath)
+            $rawRows = SimpleExcelReader::create(Storage::path($this->filePath))
                 ->fromSheetName($sheetName)
                 ->noHeaderRow()
                 ->getRows();
@@ -160,7 +171,7 @@ class ProcessMovimientosImport implements ShouldQueue
                                     } elseif (is_numeric($dateValue)) {
                                         // Es un número serial de fecha de Excel.
                                         $fecha = Date::excelToDateTimeObject($dateValue);
-                                    } else {
+                                    } elseif (is_string($dateValue) && $dateValue !== '') {
                                         // Es un string que necesita ser parseado.
                                         $fecha = Carbon::parse($dateValue);
                                     }
@@ -170,7 +181,7 @@ class ProcessMovimientosImport implements ShouldQueue
                                         'row_data'   => $row,
                                         'error'      => $e->getMessage(),
                                     ]);
-                                    $fecha = null;
+                                    $fecha = null; // Asegurarse de que sea nulo si falla
                                 }
                             }
 
@@ -191,7 +202,7 @@ class ProcessMovimientosImport implements ShouldQueue
                             $salidas = $this->sanitizeNumeric($row['SALIDAS'] ?? 0);
 
                             return [
-                                'id_reporte'     => $this->reporte->id,
+                                'id_reporte'     => $this->reporteId,
                                 'tipo_operacion' => $tipo_operacion, // Usamos la variable ya sanitizada.
                                 'usuario_profit' => $row['ID USUARIO'] ?? null,
                                 'fecha'          => $fecha,
@@ -218,7 +229,7 @@ class ProcessMovimientosImport implements ShouldQueue
         // --- OPTIMIZACIÓN: Realizar todos los ajustes de 'DCLI' al final en una sola operación ---
         // Esto es mucho más eficiente que hacer una consulta a la BD por cada fila de DCLI.
         try {
-            Log::info("Starting DCLI stock adjustment for report ID: {$this->reporte->id}");
+            Log::info("Starting DCLI stock adjustment for report ID: {$this->reporteId}");
 
             // 1. Agrupar los movimientos 'DCLI' para obtener los totales a restar por artículo y tienda.
             $adjustments = DB::table('movimientos')
@@ -227,7 +238,7 @@ class ProcessMovimientosImport implements ShouldQueue
                     'tienda',
                     DB::raw('SUM(entradas) as total_entradas_dcli')
                 )
-                ->where('id_reporte', $this->reporte->id)
+                ->where('id_reporte', $this->reporteId)
                 ->where('tipo_operacion', 'DCLI')
                 ->groupBy('cod_articulo', 'tienda');
 
@@ -237,7 +248,7 @@ class ProcessMovimientosImport implements ShouldQueue
                     $join->on('v.tienda', '=', 'm.tienda')
                          ->whereRaw('CAST(v.cod_articulo AS UNSIGNED) = CAST(m.cod_articulo AS UNSIGNED)');
                 })
-                ->where('v.id_reporte', $this->reporte->id)
+                ->where('v.id_reporte', $this->reporteId)
                 ->select('v.*') // Seleccionar todos los campos de la venta original
                 ->get();
 
@@ -263,7 +274,7 @@ class ProcessMovimientosImport implements ShouldQueue
                 })->toArray();
 
                 DB::table('historial')->insert($historialData);
-                Log::info(count($historialData) . " DCLI history records created for report ID: {$this->reporte->id}");
+                Log::info(count($historialData) . " DCLI history records created for report ID: {$this->reporteId}");
             }
 
             // 4. Actualizar la tabla 'ventas' uniendo los resultados del agrupamiento anterior.
@@ -275,16 +286,16 @@ class ProcessMovimientosImport implements ShouldQueue
                     $join->on('v.tienda', '=', 'm.tienda')
                          ->whereRaw('CAST(v.cod_articulo AS UNSIGNED) = CAST(m.cod_articulo AS UNSIGNED)');
                 })
-                ->where('v.id_reporte', $this->reporte->id)
+                ->where('v.id_reporte', $this->reporteId)
                 ->update([
                     'entradas' => DB::raw('v.entradas - m.total_entradas_dcli'),
                     'ventas' => DB::raw('v.ventas - m.total_entradas_dcli') // Asumiendo que esta es la lógica correcta
                 ]);
 
-            Log::info("DCLI stock adjustment completed for report ID: {$this->reporte->id}. Rows updated: {$updatedRows}");
+            Log::info("DCLI stock adjustment completed for report ID: {$this->reporteId}. Rows updated: {$updatedRows}");
 
         } catch (\Throwable $e) {
-            Log::error("Error during DCLI stock adjustment for report ID: {$this->reporte->id}", [
+            Log::error("Error during DCLI stock adjustment for report ID: {$this->reporteId}", [
                 'message' => $e->getMessage(),
                 'trace' => $e->getTraceAsString()
             ]);

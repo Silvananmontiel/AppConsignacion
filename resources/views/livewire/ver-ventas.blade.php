@@ -202,7 +202,7 @@
     @include('livewire.modals.subir-factura')
 
     {{-- Modal de Devolución (como en FacturaAdmin) --}}
-    <x-modal name="devolutionModal" wire:model="showDevolutionModal" max-width="xl">
+    <x-modal name="devolutionModal" wire:model="showDevolutionModal" max-width="xl" persistent>
         <x-card title="Devolver Factura">
             <div class="grid grid-cols-1 gap-4">
                 <p class="text-gray-600 dark:text-gray-400">

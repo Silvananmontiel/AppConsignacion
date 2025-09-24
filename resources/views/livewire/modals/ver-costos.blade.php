@@ -1,5 +1,5 @@
  {{-- Modal para Ver Precios del Artículo --}}
-    <x-modal name="viewPricesModal" wire:model="showPreciosModal" max-width="3xl">
+    <x-modal name="viewPricesModal" wire:model="showPreciosModal" max-width="3xl" persistent>
         <x-card>
             @if ($articuloToViewPrices)
                 <h3 class="text-lg font-semibold text-gray-600 dark:text-gray-400 mb-4">

@@ -1,5 +1,5 @@
  {{-- Modal  --}}
-    <x-modal name="editVentaModal" wire:model="showEditModal" max-width="3xl">
+    <x-modal name="editVentaModal" wire:model="showEditModal" max-width="3xl" persistent>
         <x-card >
             {{-- Contenido del modal solo se muestra si editingVenta está cargado --}}
             @if ($editingVenta)
