@@ -93,13 +93,13 @@
     <x-modal name="deleteConfirmationModal" wire:model="showDeleteConfirmationModal" max-width="lg" persistent>
         <x-card>
             <h3 class="text-xl font-bold mb-4 text-gray-800 dark:text-gray-200">Confirmar Eliminación</h3>
-            <p class="text-gray-700 dark:text-gray-300 mb-6">¿Estás seguro de que deseas eliminar este proveedor? Esta acción también eliminará todos los artículos asociados.</p>
+            <p class="text-gray-700 dark:text-gray-300 mb-6">¿Estás seguro de que deseas eliminar este proveedor? </p>
             <x-slot name="footer">
                 <div class="flex justify-end gap-x-4">
                     {{-- Botón para cancelar la eliminación --}}
                     <x-button flat slate label="Cancelar" wire:click="cancelDelete" />
                     {{-- Botón para confirmar la eliminación --}}
-                    <x-button negative label="Eliminar" wire:click="deleteProveedor" />
+                    <x-button negative label="Sí, Eliminar" wire:click="deleteProveedor" />
                 </div>
             </x-slot>
         </x-card>

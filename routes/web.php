@@ -19,6 +19,9 @@ use App\Livewire\VerVentas;
 use App\Livewire\Costo_articulo;
 use App\Livewire\ImportadorArticulos;
 use App\Livewire\ImportadorCostos;
+use App\Livewire\SugerenciaReporte;
+use App\Livewire\ListadoSugerencias;
+use App\Livewire\SugerenciaCompra;
 
 
 
@@ -35,22 +38,24 @@ Route::view('dashboard', 'dashboard')
 // Asegúrate de que el nombre de la clase sea FormularioReporte (con 'e') si es así en tu archivo
 Route::get('/formulario', FormularioRporte::class)->middleware(['auth', 'verified', 'role:sistemas|compras'])->name('formulario');
 Route::get('/ImportadorArticulos', ImportadorArticulos::class)->middleware(['auth', 'verified', 'role:sistemas|compras'])->name('ImportadorArticulos');
-Route::get('/reportes', ListaReportes::class)->middleware(['auth', 'verified',  'role:sistemas|compras'])->name('reportes');
-Route::get('/historial/{reporte?}', Historial::class)->middleware(['auth', 'verified',  'role:sistemas|compras'])->name('historial');
+Route::get('/reportes', ListaReportes::class)->middleware(['auth', 'verified',  'role:sistemas|compras|auditoria'])->name('reportes');
+Route::get('/historial/{reporte?}', Historial::class)->middleware(['auth', 'verified',  'role:sistemas|compras|auditoria'])->name('historial');
 
 // Rutas de Proveedores
-Route::get('/proveedores', Proveedores::class)->middleware(['auth', 'verified', 'role:sistemas|compras|administracion'])->name('proveedores'); // Ruta principal de proveedores
-Route::get('/proveedores/{proveedorId}/articulos', ArticuloProveedores::class)->middleware(['auth', 'verified',  'role:sistemas|compras|administracion'])->name('proveedores.articulos'); // Ruta para artículos de un proveedor
+Route::get('/proveedores', Proveedores::class)->middleware(['auth', 'verified', 'role:sistemas|compras|administracion|auditoria'])->name('proveedores'); // Ruta principal de proveedores
+Route::get('/proveedores/{proveedorId}/articulos', ArticuloProveedores::class)->middleware(['auth', 'verified',  'role:sistemas|compras|administracion|auditoria'])->name('proveedores.articulos'); // Ruta para artículos de un proveedor
 
 // Rutas de Facturas y Ventas
-Route::get('/facturaProveedor', FacturaProveedor::class)->middleware(['auth', 'verified',  'role:sistemas|proveedor|compras|administracion'])->name('facturaProveedor');
-Route::get('/factura-Admin', FacturaAdmin::class)->middleware(['auth', 'verified',  'role:sistemas|administracion|compras'])->name('factura-Admin');
-Route::get('/detalle-facturas/{reporte}/{proveedor}', DetalleFacturas::class)->middleware(['auth', 'verified',  'role:sistemas|administracion|proveedor|compras'])->name('detalle.facturas');
+Route::get('/facturaProveedor', FacturaProveedor::class)->middleware(['auth', 'verified',  'role:sistemas|proveedor|compras|administracion|auditoria'])->name('facturaProveedor');
+Route::get('/factura-Admin', FacturaAdmin::class)->middleware(['auth', 'verified',  'role:sistemas|administracion|compras|auditoria'])->name('factura-Admin');
+Route::get('/detalle-facturas/{reporte}/{proveedor}', DetalleFacturas::class)->middleware(['auth', 'verified',  'role:sistemas|administracion|proveedor|compras|auditoria'])->name('detalle.facturas');
 Route::get('/importar-costos', ImportadorCostos::class)->middleware(['auth', 'verified', 'role:sistemas|compras'])->name('importar.costos');
-
+Route::get('/sugerencia-reporte', SugerenciaReporte::class)->middleware(['auth', 'verified', 'role:sistemas|compras'])->name('sugerencia.reporte');
+Route::get('/listado-sugerencias/{reporte}', ListadoSugerencias::class)->middleware(['auth', 'verified', 'role:sistemas|compras'])->name('listado.sugerencias');
+Route::get('/sugerencia-compra', SugerenciaCompra::class)->middleware(['auth', 'verified', 'role:sistemas|compras'])->name('sugerencia.compra');
 // **IMPORTANTE: RUTA CORREGIDA PARA VerVentas**
 // Solo debe haber una ruta con el nombre 'ver-ventas' y debe incluir los parámetros
-Route::get('/ver-ventas/{reporte}/{proveedor}', VerVentas::class)->middleware(['auth', 'verified', 'role:sistemas|administracion|proveedor|compras'])->name('ver-ventas');
+Route::get('/ver-ventas/{reporte}/{proveedor}', VerVentas::class)->middleware(['auth', 'verified', 'role:sistemas|administracion|proveedor|compras|auditoria'])->name('ver-ventas');
 
 // Rutas de Ajustes
 Route::get('/ajustes/{reporte}', Ajustes::class)->middleware(['auth', 'verified', 'role:sistemas|compras'])->name('ajustes');

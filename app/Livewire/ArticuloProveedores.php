@@ -263,18 +263,38 @@ class ArticuloProveedores extends Component
         $this->showDeleteArticuloConfirmationModal = false;
     }
 
+    /**
+     * Reassigns the article to the default supplier (ID 43) instead of deleting it.
+     */
     public function deleteArticulo()
     {
         if ($this->articuloToDeleteCodigo) {
-            $articulo = Articulo::where('cod_articulo', $this->articuloToDeleteCodigo)->first();
+            // Cargar el artículo con sus relaciones de ventas y movimientos
+            $articulo = Articulo::with(['ventas', 'movimientos'])->where('cod_articulo', $this->articuloToDeleteCodigo)->first();
+
             if ($articulo) {
-                $articulo->costos()->delete();
-                $articulo->delete();
-                session()->flash('message', 'Artículo y sus costos asociados eliminados exitosamente.');
+                // Verificar si el artículo tiene registros en ventas o movimientos
+                $hasHistory = $articulo->ventas->isNotEmpty() || $articulo->movimientos->isNotEmpty();
+
+                if ($hasHistory) {
+                    // Si tiene historial, solo se reasigna al proveedor 43
+                    if ($articulo->id_proveedor == 43) {
+                        session()->flash('message', 'Este artículo ya pertenece al proveedor por defecto y tiene historial.');
+                    } else {
+                        $articulo->update(['id_proveedor' => 43]);
+                        session()->flash('message', 'Artículo con historial ha sido reasignado exitosamente.');
+                    }
+                } else {
+                    // Si no tiene historial, se elimina permanentemente
+                    $articulo->costos()->delete(); // Eliminar costos asociados
+                    $articulo->delete(); // Eliminar el artículo
+                    session()->flash('message', 'Artículo sin historial ha sido eliminado permanentemente.');
+                }
+            } else {
+                session()->flash('message', 'Error: Artículo no encontrado.');
             }
         }
         $this->cancelDeleteArticulo();
-        $this->refreshArticulos();
     }
 
     /**

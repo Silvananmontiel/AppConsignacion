@@ -264,12 +264,20 @@ class Proveedores extends Component
     }
 
     /**
-     * Deletes the supplier and all its associated articles.
+     * Deletes the supplier and reassigns its articles to the default supplier (ID 43).
      */
     public function deleteProveedor()
     {
         if (is_null($this->proveedorToDeleteId)) {
             session()->flash('message', 'Error: No se ha seleccionado ningún proveedor para eliminar.');
+            $this->cancelDelete();
+            return;
+        }
+
+        // Prevenir la eliminación del proveedor por defecto
+        if ($this->proveedorToDeleteId == 43) {
+            session()->flash('message', 'Error: No se puede eliminar el proveedor por defecto para artículos reasignados.');
+            $this->cancelDelete();
             return;
         }
 
@@ -277,20 +285,13 @@ class Proveedores extends Component
             $proveedor = Proveedor::find($this->proveedorToDeleteId);
 
             if ($proveedor) {
-                // Delete all articles associated with this supplier
-                // Make sure the 'articulos' relationship is correctly defined in your Proveedor model
-                // and that the Articulo model exists.
-                // For example, in the Proveedor.php model, you should have something like:
-                // public function articulos()
-                // {
-                //     return $this->hasMany(Articulo::class, 'proveedor_id'); // Make sure 'proveedor_id' is the correct foreign key
-                // }
-                $proveedor->articulos()->delete();
+                // Reassign all articles from this supplier to the default supplier (ID 43)
+                $proveedor->articulos()->update(['id_proveedor' => 43]);
 
                 // Then, delete the supplier
                 $proveedor->delete();
 
-                session()->flash('message', '¡Proveedor y sus artículos asociados eliminados exitosamente!');
+                session()->flash('message', '¡Proveedor eliminado Exitosamente! ');
             } else {
                 session()->flash('message', 'Error: Proveedor no encontrado para eliminar.');
             }
@@ -302,6 +303,7 @@ class Proveedores extends Component
             $this->cancelDelete();
         }
     }
+
 
     /**
      * Opens the modal to add a new article for a specific supplier.

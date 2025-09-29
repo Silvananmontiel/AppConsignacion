@@ -28,7 +28,7 @@
                         {{ __('Nuevo Reporte') }}
                     </flux:navlist.item>
                      @endrole
-                     @role('sistemas|compras')
+                     @role('sistemas|compras|auditoria')
                      <flux:navlist.item :href="route('reportes')" :current="request()->routeIs('reportes')" wire:navigate>
                         <x-slot name="icon">
                             <i class="fa-solid fa-rectangle-list"></i>
@@ -36,7 +36,7 @@
                         {{ __('Reportes') }}
                     </flux:navlist.item>
                      @endrole
-                       @role('sistemas|administracion|compras')
+                       @role('sistemas|administracion|compras|auditoria')
                      <flux:navlist.item :href="route('factura-Admin')" :current="request()->routeIs('factura-Admin')" wire:navigate>
                         <x-slot name="icon">
                             <i class="fa-solid fa-file-invoice-dollar"></i>
@@ -44,7 +44,7 @@
                         {{ __('Administración de Facturas') }}
                     </flux:navlist.item>
                     @endrole
-                     @role('sistemas|compras|administracion')
+                     @role('sistemas|compras|administracion|auditoria')
                     
                      {{-- <flux:navlist.item :href="route('historial')" :current="request()->routeIs('historial')" wire:navigate>
                         <x-slot name="icon">
@@ -106,6 +106,18 @@
                     </flux:navlist.item>
                     
                 </flux:navlist.group>
+                    @endrole
+                    @role('sistemas|compras')
+
+             <br>
+                <flux:navlist.group :heading="__('Ordes de Compra')" class="grid">     
+                   <flux:navlist.item :href="route('sugerencia.reporte')" :current="request()->routeIs('sugerencia.reporte')" wire:navigate>
+                        <x-slot name="icon">
+                            <i class="fa-solid fa-lightbulb"></i>
+                        </x-slot>
+                        {{ __('Sugerencias de Orden') }}
+                    </flux:navlist.item>
+            </flux:navlist.group>
                 @endrole
             </flux:navlist>
 

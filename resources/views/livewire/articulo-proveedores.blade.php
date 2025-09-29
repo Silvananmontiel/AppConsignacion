@@ -116,6 +116,20 @@
     @include('livewire.modals.anadir-articulo-en-proveedor')
 
 
+    {{-- Modal de Confirmación para "Eliminar" (Reasignar) Artículo --}}
+    <x-modal name="deleteArticuloConfirmationModal" wire:model="showDeleteArticuloConfirmationModal" max-width="lg" persistent>
+        <x-card>
+            <h3 class="text-xl font-bold mb-4 text-gray-800 dark:text-gray-200">Confirmar Acción</h3>
+            <p class="text-gray-700 dark:text-gray-300 mb-6">¿Estás seguro de que deseas eliminar este artículo?</p>
+            <x-slot name="footer">
+                <div class="flex justify-end gap-x-4">
+                    <x-button flat slate label="Cancelar" wire:click="cancelDeleteArticulo" />
+                    <x-button negative label="Sí, Eliminar" wire:click="deleteArticulo" />
+                </div>
+            </x-slot>
+        </x-card>
+    </x-modal>
+
 
 
 
