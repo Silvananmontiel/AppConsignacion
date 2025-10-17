@@ -1,5 +1,8 @@
 <main class="p-6">
+<<<<<<< HEAD
 <div class="bg-white dark:bg-gray-900 shadow-md rounded-lg p-6">
+=======
+>>>>>>> 76bd93ba96edfe7c1dbe3f5dd7120b6bb05c63d0
     {{-- Optional: Session message display --}}
     @if (session()->has('message'))
     <div class="flex justify-center mb-4">

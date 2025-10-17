@@ -111,7 +111,10 @@ class VentasImport implements ToCollection, WithEvents, WithHeadingRow, WithChun
             BeforeSheet::class => function (BeforeSheet $event) {
                 Log::info("Starting VentasImport for reporte: {$this->reporteId}");
                 $this->sheetName = $event->getSheet()->getDelegate()->getTitle();
+<<<<<<< HEAD
                 $this->sheetName = trim($event->getSheet()->getDelegate()->getTitle());
+=======
+>>>>>>> 76bd93ba96edfe7c1dbe3f5dd7120b6bb05c63d0
             },
             ImportFailed::class => function (ImportFailed $event) {
                 Log::error("VentasImport failed: " . $event->getException()->getMessage());

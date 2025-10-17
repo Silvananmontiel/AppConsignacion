@@ -52,7 +52,11 @@ class ProcessMovimientosImport implements ShouldQueue
                     foreach ($workbook->sheets->sheet as $sheet) {
                         $attributes = $sheet->attributes();
                         if (isset($attributes['name'])) {
+<<<<<<< HEAD
                             $worksheetNames[] = (string) $attributes['name'];
+=======
+                            $worksheetNames[] = trim((string) $attributes['name']);
+>>>>>>> 76bd93ba96edfe7c1dbe3f5dd7120b6bb05c63d0
                         }
                     }
                 }
@@ -283,7 +287,11 @@ class ProcessMovimientosImport implements ShouldQueue
                 ->joinSub($adjustments, 'm', function ($join) {
                     // Unimos por tienda y comparamos los códigos de artículo como números
                     // para que '9' coincida con '00009', ignorando los ceros a la izquierda.
+<<<<<<< HEAD
                     $join->on('v.tienda', '=', 'm.tienda')                   
+=======
+                    $join->on('v.tienda', '=', 'm.tienda')
+>>>>>>> 76bd93ba96edfe7c1dbe3f5dd7120b6bb05c63d0
                          ->whereRaw('CAST(v.cod_articulo AS UNSIGNED) = CAST(m.cod_articulo AS UNSIGNED)');
                 })
                 ->where('v.id_reporte', $this->reporteId)

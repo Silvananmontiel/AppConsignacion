@@ -172,6 +172,7 @@
             <x-select
                 label="Filtrar por:"
                 placeholder="Seleccione una opción"
+                :options="['Ventas', 'Sin Stock','Solo seleccionados']"
                 wire:model.live="filtroSugerencias"
                 :options="[
                     ['id' => 'con_ventas', 'name' => 'Artículos con Ventas > 0'],
