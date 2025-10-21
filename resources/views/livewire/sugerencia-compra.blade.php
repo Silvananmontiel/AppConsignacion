@@ -1,8 +1,5 @@
 <main class="p-6">
-<<<<<<< HEAD
 <div class="bg-white dark:bg-gray-900 shadow-md rounded-lg p-6">
-=======
->>>>>>> 76bd93ba96edfe7c1dbe3f5dd7120b6bb05c63d0
     {{-- Optional: Session message display --}}
     @if (session()->has('message'))
     <div class="flex justify-center mb-4">
@@ -284,12 +281,29 @@
     <x-modal name="addArticuloModal" wire:model="showAddArticuloModal" max-width="6xl" persistent>
         <x-card title="Añadir Artículo a la Orden">
             @if($showAddArticuloModal)
-                <div class="space-y-4">
-                    <x-input 
-                        wire:model.live.debounce.300ms="searchTermModal" 
-                        label="Buscar Artículo" 
-                        placeholder="Escribe el código o descripción para filtrar..."
-                    />
+                <div class="space-y-4"> 
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <x-input 
+                            wire:model.live.debounce.300ms="searchTermModal" 
+                            label="Buscar Artículo" 
+                            placeholder="Escribe el código o descripción para filtrar..."
+                            icon="magnifying-glass"
+                        />
+                        <x-select
+                            label="Filtrar por:"
+                            placeholder="Seleccione una opción"
+                            wire:model.live="filtroArticulosModal"
+                            :options="[
+                                ['id' => 'con_ventas', 'name' => 'Artículos con Ventas > 0'],
+                                ['id' => 'sin_stock', 'name' => 'Artículos con Stock Final <= 0']
+                            ]"
+                            option-value="id"
+                            option-label="name"
+                            clearable
+                        />
+                    </div>
+
+
 
                     <div class="overflow-x-auto border rounded-md">
                         <table class="min-w-full text-center divide-y divide-gray-200 dark:divide-gray-700">

@@ -72,36 +72,34 @@
 
        {{-- Sección de botones según estado consolidado --}}
         @role('proveedor')
-<div class="flex space-x-2" wire:key="actions-by-status-{{ $reporteId }}-{{ $proveedorId }}-{{ $selectedTienda }}">
-    @if ($consolidatedSalesStatus === 'Facturado'||$consolidatedSalesStatus === 'Pagado')
-        {{-- Si está facturado, mostrar solo Ver Factura --}}
-        <x-button icon="eye" label="Ver Factura" slate wire:click="viewInvoice" />
+            <div class="flex space-x-2" wire:key="actions-by-status-{{ $reporteId }}-{{ $proveedorId }}-{{ $selectedTienda }}">
+                {{-- Si la factura ya existe, siempre mostrar el botón para verla --}}
+                @if ($invoiceExists)
+                    <x-button icon="eye" label="Ver Factura" slate wire:click="viewInvoice" />
+                @endif
+  
+  
+   
+    
+     
+      
+       
         
-    @elseif ($consolidatedSalesStatus === 'Devuelto')
-        {{-- Si está devuelto, mostrar botón Editar Factura (que ahora abre el modal de subida) --}}
-        <x-dropdown>
-            <x-slot name="trigger">
-                <x-button icon="pencil" label="Editar Factura" outline slate />
-            </x-slot>
-            <x-dropdown.item icon="document-text" label="Reemplazar PDF" wire:click="openUploadModal('pdf')" />
-            <x-dropdown.item icon="camera" label="Reemplazar Imagen" separator wire:click="openUploadModal('image')" />
-        </x-dropdown>
-        
-    @elseif ($consolidatedSalesStatus === 'Pendiente')
-        {{-- Si está pendiente, mostrar adjuntar factura, como ya está --}}
-        <x-dropdown>
-            <x-slot name="trigger">
-                <x-button icon="paper-clip" label="Adjuntar Factura" slate />
-            </x-slot>
-            <x-dropdown.item icon="document-text" label="Adjuntar PDF" wire:click="openUploadModal('pdf')" />
-            <x-dropdown.item icon="camera" label="Adjuntar Imagen" separator wire:click="openUploadModal('image')" />
-        </x-dropdown>
-        
-    @else
-        {{-- Opcional: otro caso, por ejemplo no mostrar nada --}}
-    @endif
-</div>
-@endrole
+                {{--Permitir adjuntar/reemplazar factura si el estado no es 'Pagado' --}}
+                @if ($consolidatedSalesStatus !== 'Pagado')
+                    <x-dropdown>
+                        <x-slot name="trigger">
+                            {{-- El texto del botón cambia si la factura ya existe --}}
+                            <x-button icon="{{ $invoiceExists ? 'pencil' : 'paper-clip' }}" 
+                                      label="{{ $invoiceExists ? 'Editar Factura' : 'Adjuntar Factura' }}" 
+                                      slate outline />
+                        </x-slot>
+                        <x-dropdown.item icon="document-text" label="{{ $invoiceExists ? 'Reemplazar PDF' : 'Adjuntar PDF' }}" wire:click="openUploadModal('pdf')" />
+                        <x-dropdown.item icon="camera" label="{{ $invoiceExists ? 'Reemplazar Imagen' : 'Adjuntar Imagen' }}" separator wire:click="openUploadModal('image')" />
+                    </x-dropdown>
+                @endif
+            </div>
+        @endrole
 
         
     </div>

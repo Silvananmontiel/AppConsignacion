@@ -58,7 +58,7 @@
         }
         .tienda-section {
             margin-bottom: 30px;
-            page-break-inside: avoid; /* Evita que la tabla de una tienda se parta entre páginas */
+            /* page-break-inside: avoid; */ /* Permitir que el contenido de la sección se divida entre páginas */
             page-break-after: always; /* Fuerza un salto de página después de cada sección de tienda */
         }
         .tienda-header {
@@ -87,6 +87,9 @@
         th {
             background-color: #e9e9e9;
             font-weight: bold;
+        }
+        thead {
+            display: table-header-group; /* Clave para que el encabezado se repita en cada página */
         }
         .text-right {
             text-align: right;
@@ -185,7 +188,7 @@
                         </tr>
                     </tfoot>
                 </table>
-                <table class="min-w-full text-center divide-y divide-gray-200 dark:divide-gray-700 mt-12" style="margin-top: 50px;">
+                <table class="min-w-full text-center divide-y divide-gray-200 dark:divide-gray-700 mt-12" style="margin-top: 50px; page-break-after: auto;">
                 <thead class="bg-gray-100 justify-center dark:bg-gray-800">
                     <tr>
                         <th scope="col" class="p-2 text-center text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">

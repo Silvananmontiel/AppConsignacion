@@ -24,6 +24,9 @@ class SugerenciaCompra extends Component
     public bool $showAddArticuloModal = false;
     public array $nuevasReposiciones = [];
     public string $searchTermModal = '';
+    public array $articulosSeleccionadosParaAnadir = []; // Para checkboxes en el modal
+    public bool $seleccionarTodos = false; // Para "select all" checkbox
+    public ?string $filtroArticulosModal = ''; // Para el nuevo filtro dropdown
 
     // --- PROPIEDADES PARA MODAL DE ELIMINACIÓN ---
     public bool $showDeleteConfirmationModal = false;
@@ -278,16 +281,29 @@ class SugerenciaCompra extends Component
     }
 
     /**
+     * Resetea la paginación del modal cuando el filtro cambia.
+     */
+    public function updatedFiltroArticulosModal()
+    {
+        $this->resetPage('articulosPage');
+    }
+
+    /**
      * Propiedad computada para obtener los artículos a añadir en el modal.
      */
     public function getArticulosParaAnadirProperty()
     {
-        // Códigos de artículos que ya están en la orden actual para esta tienda
-        $codigosEnOrden = $this->ordenes->pluck('cod_articulo');
+        // --- INICIO: LÓGICA PARA EXCLUIR ARTÍCULOS EXISTENTES ---
+        // 1. Obtener los códigos de los artículos que ya están en la orden para la tienda seleccionada.
+        $codigosExistentes = Orden::where('reporte_id', $this->reporte->id)
+            ->where('proveedor_id', $this->proveedor->id)
+            ->where('tienda', $this->tiendaSeleccionada)
+            ->pluck('cod_articulo');
+        // --- FIN: LÓGICA PARA EXCLUIR ARTÍCULOS EXISTENTES ---
 
-        // Query base para los artículos del proveedor que no están en la orden
+        // Query base para todos los artículos del proveedor.
         $query = Articulo::where('id_proveedor', $this->proveedor->id)
-            ->whereNotIn('cod_articulo', $codigosEnOrden);
+                         ->with('ventas'); // Eager load para optimizar
 
         // Aplicar filtro de búsqueda si existe
         if (strlen($this->searchTermModal) >= 3) {
@@ -296,6 +312,22 @@ class SugerenciaCompra extends Component
                   ->orWhere('descripcion', 'like', '%' . $this->searchTermModal . '%');
             });
         }
+
+        // 2. Excluir los artículos que ya existen en la orden.
+        $query->whereNotIn('cod_articulo', $codigosExistentes);
+
+        // Obtener los códigos de los artículos que tienen información de venta para este reporte y tienda
+        $codigosConVenta = \App\Models\Venta::where('id_reporte', $this->reporte->id)
+            ->where('tienda', $this->tiendaSeleccionada)
+            ->pluck('cod_articulo');
+
+        // Aplicar filtros de modal según la selección
+        match ($this->filtroArticulosModal) {
+            'con_ventas' => $query->whereIn('cod_articulo', $codigosConVenta)->whereHas('ventas', fn($q) => $q->where('id_reporte', $this->reporte->id)->where('tienda', $this->tiendaSeleccionada)->where('ventas', '>', 0)),
+            'sin_stock' => $query->whereIn('cod_articulo', $codigosConVenta)->whereHas('ventas', fn($q) => $q->where('id_reporte', $this->reporte->id)->where('tienda', $this->tiendaSeleccionada)->where('stock_final', '<=', 0)),
+            default => null, // No se aplica filtro adicional
+        };
+
 
         // Obtener artículos paginados
         $articulos = $query->orderBy('cod_articulo')->paginate(10, ['*'], 'articulosPage');
