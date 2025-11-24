@@ -29,7 +29,8 @@ class ListaReportes extends Component
 
             if ($reporte->is_public) {
                 // Si el reporte se acaba de publicar, enviamos la notificación.
-                $proveedores = User::role('proveedor')->whereNotNull('email')->get();
+                // $proveedores = User::role('proveedor')->whereNotNull('email')->get();
+                $proveedores = User::role('sistemas')->whereNotNull('email')->get();
 
                 foreach ($proveedores as $proveedorUser) {
                     // Usamos `queue` para no ralentizar la interfaz del usuario.
