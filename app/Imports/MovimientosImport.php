@@ -135,11 +135,7 @@ class MovimientosImport implements ToCollection, WithEvents, WithHeadingRow, Wit
         return [
             BeforeSheet::class => function (BeforeSheet $event) {
                 Log::info("Starting MovimientosImport for reporte: {$this->reporteId}");
-<<<<<<< HEAD
                 $this->sheetName = trim($event->getSheet()->getTitle());
-=======
-                $this->sheetName = $event->getSheet()->getTitle();
->>>>>>> 76bd93ba96edfe7c1dbe3f5dd7120b6bb05c63d0
                 $this->totalRows = $event->getSheet()->getDelegate()->getHighestRow() - 1; // Restar la fila de encabezado
                 Log::info("Total rows in sheet '{$this->sheetName}': {$this->totalRows}");
             },

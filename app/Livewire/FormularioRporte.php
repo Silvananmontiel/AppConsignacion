@@ -125,7 +125,7 @@ class FormularioRporte extends Component
             $reporte = Reporte::create([
                 'fecha_desde' => $this->fecha_desde,
                 'fecha_hasta' => $this->fecha_hasta,
-                'estado' => 'procesando',
+                'estado' => 'Procesando',
                 'nombre_archivo_ventas' => $this->archivo_ventas->getClientOriginalName(),
                 'nombre_archivo_movimientos' => $this->archivo_movimientos->getClientOriginalName(),
                 'progreso_venta' => 0,
@@ -151,7 +151,7 @@ class FormularioRporte extends Component
                 Log::info('Importación completada para reporte ID: ' . $reporte->id);
             })->catch(function ($batch, $exception) use ($reporte) {
                 // Se ejecuta si algún trabajo en el lote falla.
-                $reporte->update(['estado' => 'fallido']);
+                $reporte->update(['estado' => 'Fallido']);
                 Log::error('Importación fallida para reporte ID: ' . $reporte->id, [
                     'error' => $exception->getMessage()
                 ]);

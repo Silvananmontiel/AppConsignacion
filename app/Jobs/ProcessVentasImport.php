@@ -27,11 +27,7 @@ class ProcessVentasImport implements ShouldQueue
         public string $filePath
     ) {}
 
-<<<<<<< HEAD
-    /**1
-=======
     /**
->>>>>>> 76bd93ba96edfe7c1dbe3f5dd7120b6bb05c63d0
      * Gets the names of worksheets from an Excel (XLSX) file.
      *
      * @param string $pFilename The path to the XLSX file.
@@ -58,11 +54,7 @@ class ProcessVentasImport implements ShouldQueue
                     foreach ($workbook->sheets->sheet as $sheet) {
                         $attributes = $sheet->attributes();
                         if (isset($attributes['name'])) {
-<<<<<<< HEAD
-                            $worksheetNames[] = (string) $attributes['name'];
-=======
                             $worksheetNames[] = trim((string) $attributes['name']);
->>>>>>> 76bd93ba96edfe7c1dbe3f5dd7120b6bb05c63d0
                         }
                     }
                 }

@@ -22,20 +22,6 @@ class Movimiento extends Model
         'id_reporte',
     ];
 
-
-    // Agrega este Mutador para la columna 'tienda'
-    /**
-     * Set the tienda attribute.
-     *
-     * @param  string  $value
-     * @return void
-     */
-    public function setTiendaAttribute(string $value): void
-    {
-        // Aplica trim() para eliminar espacios antes y después
-        $this->attributes['tienda'] = trim($value);
-    }
-
     public function reporte(): BelongsTo
     {
         return $this->belongsTo(Reporte::class, 'id_reporte');

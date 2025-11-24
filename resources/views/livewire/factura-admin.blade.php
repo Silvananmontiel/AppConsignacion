@@ -22,7 +22,17 @@
 <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 p-4 items-end justify-items-end bg-gray-50 dark:bg-gray-800 rounded-lg shadow-md mt-4">
     {{-- Estos div vacíos son para alinear el select en la última columna --}}
     <div></div>
-    <div></div>
+    <x-select
+        label="Reporte:"
+        placeholder="Filtrar por reporte"
+        :options="$reportesDisponibles"
+        option-label="name"
+        option-value="id"
+        wire:model.live="selectedReporteId"
+        class="w-full"
+        clearable
+        searchable
+    />
 
     <x-select
     label="Mes:"

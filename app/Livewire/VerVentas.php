@@ -321,6 +321,26 @@ class VerVentas extends Component
         Log::info('closeUploadModal: Cerrando modal de subida.');
     }
 
+    /**
+     * Valida el archivo en tiempo real cuando el usuario lo selecciona.
+     * Esto previene que el componente se re-renderice y pierda el archivo temporal.
+     */
+    public function updatedInvoiceFile()
+    {
+        $rules = [
+            'invoiceFile' => $this->fileTypeSelection === 'pdf'
+                ? [
+                    'required',
+                    'mimes:pdf',
+                    'max:5120' // 5MB
+                ]
+                : ['required', 'image', 'max:10240'], // 10MB
+            'fileTypeSelection' => 'required|in:pdf,image',
+        ];
+
+        $this->validate($rules);
+    }
+
     public function uploadInvoice()
     {
         if (empty($this->selectedTienda)) {
@@ -336,17 +356,7 @@ class VerVentas extends Component
             return;
         }
 
-        $rules = [
-            'invoiceFile' => [
-                'required',
-                Rule::when($this->fileTypeSelection === 'pdf', ['mimes:pdf', 'max:5120'],
-                    ['image', 'max:10240']
-                ),
-            ],
-            'fileTypeSelection' => 'required|in:pdf,image',
-        ];
-
-        $this->validate($rules);
+        $this->validate(['invoiceFile' => 'required']);
 
         try {
             $directory = 'invoices/proveedor_' . $this->proveedorId . '/reporte_' . $this->reporteId . '/tienda_' . $this->selectedTienda;
@@ -386,7 +396,7 @@ class VerVentas extends Component
                     'file_type' => $fileExtension,
                     'status' => 'facturado',
                 ]);
-                $message = 'Factura adjuntada y estado a "Facturado" exitosamente para la tienda ' . $this->selectedTienda . '.';
+                $message = 'Factura adjuntada exitosamente para la tienda ' . $this->selectedTienda . '.';
                 Log::info('uploadInvoice: Nueva factura creada. Status: facturado');
             }
 

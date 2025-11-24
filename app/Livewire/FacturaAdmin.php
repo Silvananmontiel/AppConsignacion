@@ -17,8 +17,10 @@ class FacturaAdmin extends Component
 {
     public $selectedProveedorId;
     public $selectedMonth;
+    public $selectedReporteId; // NUEVO: Para filtrar por reporte específico
     public $proveedores;
     public Collection $groupedReports;
+    public $reportesDisponibles = []; // NUEVO: Para el select de reportes
 
     public $showDevolutionModal = false;
     public $devolutionReporteId;
@@ -29,6 +31,8 @@ class FacturaAdmin extends Component
     public function mount()
     {
         $this->proveedores = Proveedor::all(['id', 'proveedor']);
+        // Cargar los reportes disponibles para el filtro
+        $this->loadAvailableReports();
         $this->selectedMonth = null;
         $this->loadGroupedReports();
     }
@@ -41,6 +45,25 @@ class FacturaAdmin extends Component
     public function updatedSelectedMonth()
     {
         $this->loadGroupedReports();
+    }
+
+    public function updatedSelectedReporteId()
+    {
+        $this->loadGroupedReports();
+    }
+
+    public function loadAvailableReports()
+    {
+        $this->reportesDisponibles = Reporte::orderBy('id', 'desc')
+            ->get()
+            ->map(function ($reporte) {
+                return [
+                    'id' => $reporte->id,
+                    'name' => "Reporte #{$reporte->id} - " .
+                              Carbon::parse($reporte->fecha_desde)->format('d/m/Y') . ' al ' .
+                              Carbon::parse($reporte->fecha_hasta)->format('d/m/Y')
+                ];
+            })->toArray();
     }
 
     private function getConsolidatedStatus(Collection $statuses): string
@@ -82,6 +105,12 @@ class FacturaAdmin extends Component
     if (!empty($this->selectedMonth)) {
         $query->whereHas('reporte', function ($q) {
             $q->whereMonth('fecha_desde', $this->selectedMonth);
+            });
+        }
+
+        if (!empty($this->selectedReporteId)) {
+            $query->whereHas('reporte', function ($q) {
+                $q->where('id', $this->selectedReporteId);
         });
     }
 
@@ -92,15 +121,12 @@ class FacturaAdmin extends Component
     }
 
     // --- INICIO: Lógica de filtrado de ventas basada en asignaciones ---
-    // Obtener todas las asignaciones de una vez para eficiencia
     $allAssignments = ProveedorTiendaAssignment::all()->groupBy('proveedor_id');
 
     $ventas = $ventas->filter(function ($venta) use ($allAssignments) {
         $proveedorId = $venta->articulo->id_proveedor;
         $assignedTiendas = $allAssignments->get($proveedorId);
 
-        // Si el proveedor tiene asignaciones, la venta solo es válida si la tienda está en la lista.
-        // Si no tiene asignaciones, todas sus ventas son válidas (comportamiento por defecto).
         return $assignedTiendas ? $assignedTiendas->pluck('tienda_nombre')->contains($venta->tienda) : true;
     });
     

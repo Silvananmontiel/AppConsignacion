@@ -294,8 +294,8 @@
                             placeholder="Seleccione una opción"
                             wire:model.live="filtroArticulosModal"
                             :options="[
-                                ['id' => 'con_ventas', 'name' => 'Artículos con Ventas > 0'],
-                                ['id' => 'sin_stock', 'name' => 'Artículos con Stock Final <= 0']
+                                ['id' => 'con_ventas', 'name' => 'Artículos con Ventas'],
+                                ['id' => 'sin_stock', 'name' => 'Sin Stock']
                             ]"
                             option-value="id"
                             option-label="name"

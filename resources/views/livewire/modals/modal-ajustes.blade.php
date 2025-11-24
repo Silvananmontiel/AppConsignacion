@@ -82,7 +82,7 @@
                 </div>
 
                 <div>
-                <x-textarea label="Observación" wire:model.defer="editingVentaData.observacion" placeholder="Por favor ingrese una [translate:observacion del cambio realizado]" required />
+                    <x-textarea label="Observación" wire:model.defer="editingVentaData.observacion" placeholder="Por favor ingrese una observacion del cambio realizado" required />
                  @error('editingVentaData.observacion') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
                 </div>
             @else

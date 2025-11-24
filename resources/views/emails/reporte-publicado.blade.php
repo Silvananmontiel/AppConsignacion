@@ -24,10 +24,7 @@
             <li><strong>Periodo:</strong> Desde el {{ $reporte->fecha_desde->format('d/m/Y') }} hasta el {{ $reporte->fecha_hasta->format('d/m/Y') }}</li>
         </ul>
         <p>Puede acceder al sistema para ver los detalles completos y gestionar sus notas de cobro, haciendo clic <a href="https://consignacion.vidapetsoficial.com/login">Aquí</a></p>
-        <div class="footer">
-            <p>Gracias,</p>
-            <img src="{{ $message->embed(public_path('images/FirmaCompras.png')) }}" alt="Firma del Departamento de Compras" style="width: 200px; height: auto;">
-        </div>
+        <p class="footer">Gracias,<br><b>Departamento de Compras</b> <br> Caracas. <br> <b>Whatsapp:</b>04123911543</p>
     </div>
 </body>
 </html>

@@ -30,22 +30,6 @@ class Venta extends Model
     protected $attributes = [
         'status' => 'pendiente', // Set your desired default status here
     ];
-    
-
-
-    // Agrega este Mutador para la columna 'tienda'
-    /**
-     * Set the 'tienda' attribute, automatically trimming whitespace.
-     *
-     * @param  string  $value
-     * @return void
-     */
-    // Laravel 10+ usa una sintaxis más moderna, pero setXAttribute sigue funcionando.
-    public function setTiendaAttribute($value)
-    {
-        // Aplica trim() para eliminar espacios antes y después
-        $this->attributes['tienda'] = is_string($value) ? trim($value) : $value;
-    }
 
     public function reporte(): BelongsTo
     {

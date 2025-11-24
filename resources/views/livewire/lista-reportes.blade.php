@@ -52,11 +52,11 @@
                             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-center flex items-center justify-center space-x-3">
                                  {{-- Mostrar botón "Configurar" solo si el reporte NO está publicado --}}
                                   @role('sistemas|compras|administracion')
-                                @if (!$reporte->is_public)
+                                 @if (!$reporte->is_public) 
                                     <a href="{{ route('ajustes', $reporte) }}" class="text-gray-600 dark:text-gray-400 hover:underline mr-3" title="Configurar">
                                         <i class="fa-solid fa-sliders"></i>
                                     </a>
-                                @endif
+                            @endif 
                                  @endrole
                                 <a href="{{ route('historial', ['reporte' => $reporte->id]) }}" class="text-gray-600 dark:text-gray-400 hover:underline mr-3" title="Historial de cambios">
                                     <i class="fa-solid fa-clock-rotate-left"></i>

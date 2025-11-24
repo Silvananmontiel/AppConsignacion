@@ -46,9 +46,7 @@
                         <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                             Hasta
                         </th>
-                        <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                            Status
-                        </th> 
+                       
                         <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                             Acciones
                         </th>
@@ -66,9 +64,7 @@
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-200">
                                 {{ $report['fecha_hasta'] }}
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-200">
-                                {{ $report['status'] }} {{-- ¡Muestra el status aquí! --}}
-                            </td>
+                           
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-200">
                                 {{-- Aquí puedes definir las acciones para cada reporte --}}
                                 <a class="text-blue-600 hover:underline mr-6" title="Detalles" href="#"

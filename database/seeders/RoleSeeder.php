@@ -22,7 +22,6 @@ class RoleSeeder extends Seeder
         $roleAdmin = Role::firstOrCreate(['name' => 'administracion', 'guard_name' => 'web']);
         $roleCompras = Role::firstOrCreate(['name' => 'compras', 'guard_name' => 'web']);
         $roleProveedor = Role::firstOrCreate(['name' => 'proveedor', 'guard_name' => 'web']);
-        $roleAuditoria = Role::firstOrCreate(['name' => 'auditoria', 'guard_name' => 'web']);
 
         // Crear permisos basados en los módulos de la aplicación
         // Permisos para facturas

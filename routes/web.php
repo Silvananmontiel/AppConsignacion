@@ -23,6 +23,7 @@ use App\Livewire\ImportadorCostos;
 use App\Livewire\SugerenciaReporte;
 use App\Livewire\ListadoSugerencias;
 use App\Livewire\SugerenciaCompra;
+use App\Livewire\SugerenciasModal;
 
 
 
@@ -78,6 +79,10 @@ Route::get('/listado-sugerencias/{reporte}', ListadoSugerencias::class)->middlew
 Route::get('/orden-compra/{reporteId}/{proveedorId}', SugerenciaCompra::class)
     ->middleware(['auth', 'verified', 'role:sistemas|compras'])
     ->name('orden.compra');
+
+Route::get('/sugerencias/reporte/{reporteId}/proveedor/{proveedorId}/tienda/{tienda}', SugerenciasModal::class)
+    ->middleware(['auth', 'verified', 'role:sistemas|compras'])
+    ->name('sugerencias');
 
 
 
