@@ -37,6 +37,7 @@ class VerVentas extends Component
     public $invoicePath = '';
     public $invoiceStatus = 'Pendiente'; // Estado de la factura adjunta (ReporteProveedorFactura)
     public $invoiceDevolutionObservation = ''; // Observación de la devolución de la factura adjunta
+    public $invoiceUploadTimestamp = null; // NUEVO: Para la fecha de carga de la factura
 
     // NUEVO: Estado consolidado de las ventas de la tienda
     public $consolidatedSalesStatus = 'N/A';
@@ -261,6 +262,7 @@ class VerVentas extends Component
             $this->invoicePath = '';
             $this->invoiceStatus = 'Pendiente';
             $this->invoiceDevolutionObservation = '';
+            $this->invoiceUploadTimestamp = null; // Reiniciar si no hay tienda
             Log::info('checkInvoiceStatus: No tienda seleccionada. Status: ' . $this->invoiceStatus);
             return;
         }
@@ -282,12 +284,14 @@ class VerVentas extends Component
             $this->invoicePath = Storage::url($existingInvoice->file_path);
             $this->invoiceStatus = $existingInvoice->status;
             $this->invoiceDevolutionObservation = $existingInvoice->observacion_devolucion ?? '';
+            $this->invoiceUploadTimestamp = $existingInvoice->updated_at; // Asignar la fecha de actualización
             Log::info('checkInvoiceStatus: Factura encontrada. Status: ' . $this->invoiceStatus . ', Path: ' . $this->invoicePath . ', Obs: ' . $this->invoiceDevolutionObservation);
         } else {
             $this->invoiceExists = false;
             $this->invoicePath = '';
             $this->invoiceStatus = 'Pendiente';
             $this->invoiceDevolutionObservation = '';
+            $this->invoiceUploadTimestamp = null; // Reiniciar si no hay factura
             Log::info('checkInvoiceStatus: No se encontró factura. Status: ' . $this->invoiceStatus);
         }
     }
@@ -340,6 +344,7 @@ class VerVentas extends Component
 
         $this->validate($rules);
     }
+    
 
     public function uploadInvoice()
     {
@@ -359,7 +364,9 @@ class VerVentas extends Component
         $this->validate(['invoiceFile' => 'required']);
 
         try {
-            $directory = 'invoices/proveedor_' . $this->proveedorId . '/reporte_' . $this->reporteId . '/tienda_' . $this->selectedTienda;
+            // Reemplazar espacios y caracteres no deseados para crear un nombre de directorio seguro
+            $safeTiendaName = preg_replace('/[^A-Za-z0-9\-]/', '_', $this->selectedTienda);
+            $directory = 'invoices/proveedor_' . $this->proveedorId . '/reporte_' . $this->reporteId . '/tienda_' . $safeTiendaName;
             $fileName = $this->invoiceFile->getClientOriginalName();
             $fileExtension = $this->invoiceFile->getClientOriginalExtension();
 
@@ -642,6 +649,17 @@ class VerVentas extends Component
         $this->calculateConsolidatedSalesStatus();
     }
 
+    /**
+     * Redirige a la página de detalle de facturas (stock).
+     */
+        public function viewDetails()
+    {
+        return redirect()->route('detalle.facturas', [
+            'reporte' => $this->reporteId,
+            'proveedor' => $this->proveedorId,
+            'tienda' => $this->selectedTienda
+        ]);
+    }
     public function render()
     {
         return view('livewire.ver-ventas');

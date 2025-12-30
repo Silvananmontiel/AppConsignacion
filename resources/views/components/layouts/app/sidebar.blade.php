@@ -44,6 +44,14 @@
                         {{ __('Administración de Facturas') }}
                     </flux:navlist.item>
                     @endrole
+                       @role('sistemas|administracion')
+                     <flux:navlist.item :href="route('comprobantes-administracion')" :current="request()->routeIs('comprobantes-administracion')" wire:navigate>
+                        <x-slot name="icon">
+                           <i class="fa-solid fa-money-check-dollar"></i>
+                        </x-slot>
+                        {{ __('Comprobantes de pago') }}
+                    </flux:navlist.item>
+                    @endrole
                      @role('sistemas|compras|administracion|auditoria')
                     
                      {{-- <flux:navlist.item :href="route('historial')" :current="request()->routeIs('historial')" wire:navigate>
@@ -85,6 +93,12 @@
                             <i class="fa-solid fa-file-invoice-dollar"></i>
                         </x-slot>
                         {{ __('Facturas Proveedor') }}
+                    </flux:navlist.item>
+                     <flux:navlist.item :href="route('comprobantes-proveedor')" :current="request()->routeIs('comprobantes-proveedor')" wire:navigate>
+                        <x-slot name="icon">
+                           <i class="fa-solid fa-money-check-dollar"></i>
+                        </x-slot>
+                        {{ __('Comprobantes de pago') }}
                     </flux:navlist.item>
                      @endrole
 

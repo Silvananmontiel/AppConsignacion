@@ -24,6 +24,12 @@ use App\Livewire\SugerenciaReporte;
 use App\Livewire\ListadoSugerencias;
 use App\Livewire\SugerenciaCompra;
 use App\Livewire\SugerenciasModal;
+use App\Livewire\CargaComprobante;
+use App\Livewire\ComprobantesProveedor;
+use App\Livewire\ComprobantesAdministracion;
+
+
+
 
 
 
@@ -61,6 +67,11 @@ Route::get('/formulario', FormularioRporte::class)->middleware(['auth', 'verifie
 Route::get('/ImportadorArticulos', ImportadorArticulos::class)->middleware(['auth', 'verified', 'role:sistemas|compras'])->name('ImportadorArticulos');
 Route::get('/reportes', ListaReportes::class)->middleware(['auth', 'verified',  'role:sistemas|compras|auditoria'])->name('reportes');
 Route::get('/historial/{reporte?}', Historial::class)->middleware(['auth', 'verified',  'role:sistemas|compras|auditoria'])->name('historial');
+
+Route::get('/carga-comprobante/{reporteId}/{proveedorId}', CargaComprobante::class)->middleware(['auth', 'verified', 'role:sistemas|administracion'])->name('carga-comprobante');
+Route::get('/comprobantes-proveedor', ComprobantesProveedor::class)->middleware(['auth', 'verified', 'role:proveedor|sistemas'])->name('comprobantes-proveedor');
+Route::get('/comprobantes-administracion', ComprobantesAdministracion::class)->middleware(['auth', 'verified', 'role:administracion|sistemas'])->name('comprobantes-administracion');
+
 
 // Rutas de Proveedores
 Route::get('/proveedores', Proveedores::class)->middleware(['auth', 'verified', 'role:sistemas|compras|administracion|auditoria'])->name('proveedores'); // Ruta principal de proveedores

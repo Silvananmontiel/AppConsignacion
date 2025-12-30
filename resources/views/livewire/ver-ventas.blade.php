@@ -43,7 +43,7 @@
             wire:key="tienda-select-{{ $reporteId }}-{{ $proveedorId }}-{{ $selectedTienda }}"
         />
         
-        <div class="justify-self-center">
+        <div class="justify-self-beetween">
             @if($selectedTienda)
             <p class="mb-3  text-gray-600 dark:text-gray-400">
                 Estado:
@@ -57,9 +57,16 @@
                 @if($consolidatedSalesStatus === 'Devuelto' && $displayDevolutionObservation)
                     <br><span class="text-xs "><strong>Obs. Devolución:</strong> {{ $displayDevolutionObservation }}</span>
                 @endif
+                
             </p>
-            
+            {{-- Muestra la fecha de carga de la factura si está disponible --}}
+            @if($invoiceUploadTimestamp)
+                <p class="mb-3 text-gray-500 dark:text-gray-400 text-xs">
+                    Cargado el {{ \Carbon\Carbon::parse($invoiceUploadTimestamp)->format('d/m/Y') }} a las {{ \Carbon\Carbon::parse($invoiceUploadTimestamp)->format('h:i A') }}
+                </p>
             @endif
+        @endif
+            
         </div>
 
         {{-- Botones de acción para el estado consolidado de ventas --}}
@@ -73,7 +80,13 @@
        {{-- Sección de botones según estado consolidado --}}
         @role('proveedor')
 <div class="flex space-x-2" wire:key="actions-by-status-{{ $reporteId }}-{{ $proveedorId }}-{{ $selectedTienda }}">
-    @if ($consolidatedSalesStatus === 'Facturado'||$consolidatedSalesStatus === 'Pagado')
+    <div  class="justify-self-left">
+      
+          
+  <x-button outline slate label="Ver Stock Actual" wire:click.prevent="viewDetails" />
+
+    </div>
+   @if ($consolidatedSalesStatus === 'Facturado'||$consolidatedSalesStatus === 'Pagado'||$consolidatedSalesStatus === 'revisado')
         {{-- Si está facturado, mostrar solo Ver Factura --}}
         <x-button icon="eye" label="Ver Factura" slate wire:click="viewInvoice" />
         

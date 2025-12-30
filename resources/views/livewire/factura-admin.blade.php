@@ -157,6 +157,14 @@
                                wire:click.prevent="viewSales({{ $item['id_reporte'] }}, {{ $item['id_proveedor'] }})">
                                 <i class="fa-solid fa-file-invoice"></i>
                             </a>
+                            @role('administracion|sistemas')
+                            <a class="text-green-700 hover:underline mr-2" title="Subir Comprobante de Pago" 
+                               href="{{ route('carga-comprobante', ['reporteId' => $item['id_reporte'], 'proveedorId' => $item['id_proveedor']]) }}">
+                                <i class="fa-solid fa-money-check-dollar"></i>
+                            </a>
+                            @endrole
+                            
+
                             {{-- El botón de descarga de factura principal ahora puede ser para el total consolidado,
                                  pero la descarga por tienda se hará desde VerVentas --}}
                             
@@ -190,8 +198,10 @@
                                         $colorClass = 'text-yellow-500';
                                     } elseif ($status === 'facturado' || $status === 'facturados') {
                                         $colorClass = 'text-blue-500';
-                                    } elseif ($status === 'pagado' || $status === 'pagados') {
+                                    } elseif ($status === 'pagado' || $status === 'pagados' || $status === 'revisados') {
                                         $colorClass = 'text-green-500';
+                                    } elseif ($status === 'revisado') {
+                                        $colorClass = 'text-red-800';
                                     } else {
                                         $colorClass = 'text-red-500'; // Color por defecto si no coincide
                                     }
@@ -203,28 +213,53 @@
 
                             <td class="px-6 py-2 whitespace-nowrap text-center">
                                {{-- Acciones específicas por tienda (ej. descargar factura de esta tienda) --}}
-                                <a class="text-gray-600 hover:underline mr-2 @if(!$tiendaDetail['invoice_exists'] || !$tiendaDetail['invoice_path']) opacity-50 cursor-not-allowed @endif" title="Ver Factura (Tienda)" href="{{ $tiendaDetail['invoice_path'] ?? '#' }}" @if($tiendaDetail['invoice_path']) target="_blank" @else onclick="return false;" @endif>
-                                    <i class="fa-solid fa-eye"></i>
-                                </a>
-                                @role('administracion|sistemas|compras')
-                                <a class="text-gray-500 hover:underline mr-2 @if(!$tiendaDetail['invoice_exists']) opacity-50 cursor-not-allowed @endif" title="Descargar Factura de Tienda" href="#"
-                                   wire:click.prevent="downloadInvoice({{ $item['id_reporte'] }}, {{ $item['id_proveedor'] }}, '{{ $tiendaDetail['tienda_nombre'] }}')">
-                                    <i class="fa-solid fa-download"></i>
-                                </a>
-                                 @endrole
-
+                               
                                 @role('administracion')
+                                @if(!$tiendaDetail['invoice_exists'])
+                                @else
                                 <a class="text-green-600 hover:underline mr-2" title="Marcar como Pagado (Tienda)" href="#"
                                        wire:click.prevent="markAsPaidByTienda({{ $item['id_reporte'] }}, {{ $item['id_proveedor'] }}, '{{ $tiendaDetail['tienda_nombre'] }}')">
                                         <i class="fa-solid fa-circle-check"></i>
                                     </a>
+                                @endif
+                                @endrole
+                                
+                                    
+                            
+                                @if(!$tiendaDetail['invoice_exists'])
+                                @else
+                                <a class="text-gray-600 hover:underline mr-2 @if(!$tiendaDetail['invoice_exists'] || !$tiendaDetail['invoice_path']) opacity-50 cursor-not-allowed @endif" title="Ver Factura (Tienda)" href="{{ $tiendaDetail['invoice_path'] ?? '#' }}" @if($tiendaDetail['invoice_path']) target="_blank" @else onclick="return false;" @endif>
+                                    <i class="fa-solid fa-eye"></i>
+                                </a>
+                                @endif
+                                @role('administracion|sistemas|compras')
+                                @if(!$tiendaDetail['invoice_exists'])
+                                @else
+                                <a class="text-gray-500 hover:underline mr-2 @if(!$tiendaDetail['invoice_exists']) opacity-50 cursor-not-allowed @endif" title="Descargar Factura de Tienda" href="#"
+                                   wire:click.prevent="downloadInvoice({{ $item['id_reporte'] }}, {{ $item['id_proveedor'] }}, '{{ $tiendaDetail['tienda_nombre'] }}')">
+                                    <i class="fa-solid fa-download"></i>
+                                </a>
+                                @endif
+                                 @endrole
+                                @role('compras|sistemas')
+                                @if(!$tiendaDetail['invoice_exists'])
+                                @else
+                                <a class="text-green-600 hover:underline mr-2"  title="Marcar como Revisado" href="#"
+                                   wire:click.prevent="markAsReviewedByTienda({{ $item['id_reporte'] }}, {{ $item['id_proveedor'] }}, '{{ $tiendaDetail['tienda_nombre'] }}')">
+                                        <i class="fa-solid fa-circle-check"></i>
+                                    </a>
+                                @endif
                                 @endrole
                                      @role('administracion|sistemas|compras')
-                                <a class="text-gray-500 hover:underline" title="Devolver Factura de Tienda" href="#"
+                                     @if(!$tiendaDetail['invoice_exists'])
+                                @else
+                                <a class="text-gray-500 hover:underline  @if(!$tiendaDetail['invoice_exists']) opacity-50 cursor-not-allowed @endif" title="Devolver Factura de Tienda" href="#"
                                     wire:click.prevent="openDevolutionModal({{ $item['id_reporte'] }}, {{ $item['id_proveedor'] }}, '{{ $tiendaDetail['tienda_nombre'] }}')">
                                      <i class="fa-solid fa-arrow-rotate-left"></i>
                                  </a>
+                                    @endif
                                   @endrole
+                                 
                             </td>
                             
                         </tr>

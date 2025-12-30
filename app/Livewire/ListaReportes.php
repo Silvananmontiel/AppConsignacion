@@ -45,7 +45,8 @@ class ListaReportes extends Component
  
         if ($reporte->is_public) {
             // Si el reporte se acaba de publicar, enviamos la notificación.
-            $usersToNotify = User::role(['sistemas', 'proveedor', 'compras'])->whereNotNull('email')->get();
+            // $usersToNotify = User::role(['sistemas', 'proveedor', 'compras'])->whereNotNull('email')->get();
+             $usersToNotify = User::role(['sistemas'])->whereNotNull('email')->get();
  
             // Nos aseguramos de que haya usuarios a quienes notificar
             if ($usersToNotify->isNotEmpty()) {

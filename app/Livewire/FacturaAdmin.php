@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Models\Costo_articulo;
 use Livewire\Component;
+use App\Mail\FacturaDevueltaMail;
 use App\Models\Venta;
 use App\Models\Proveedor;
 use App\Models\ProveedorTiendaAssignment;
@@ -11,6 +12,7 @@ use App\Models\Reporte;
 use App\Models\ReporteProveedorFactura;
 use Illuminate\Support\Collection;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 
 class FacturaAdmin extends Component
@@ -69,6 +71,7 @@ class FacturaAdmin extends Component
     private function getConsolidatedStatus(Collection $statuses): string
     {
         $lowerCaseStatuses = $statuses->map(fn($status) => strtolower($status));
+        if ($lowerCaseStatuses->every(fn($status) => $status === 'revisado')) return 'Revisado';
 
         return match (true) {
             $lowerCaseStatuses->every(fn($status) => $status === 'pagado') => 'Pagado',
@@ -282,7 +285,7 @@ $tiendasDetails = $ventasPorProveedor->groupBy('tienda')->map(function ($ventasP
         $updatedCount = Venta::where('id_reporte', $reporteId)
             ->whereIn('cod_articulo', $articuloCodes)
             ->where('tienda', $tienda)
-            ->whereIn('status', ['pendiente', 'facturado', 'devuelto'])
+            ->whereIn('status', ['pendiente', 'facturado', 'devuelto', 'revisado']) 
             ->update(['status' => 'pagado']);
 
         if ($updatedCount > 0) {
@@ -298,6 +301,46 @@ $tiendasDetails = $ventasPorProveedor->groupBy('tienda')->map(function ($ventasP
         if ($invoice) {
             $invoice->update(['status' => 'pagado', 'observacion_devolucion' => null]);
         }
+
+        $this->loadGroupedReports();
+    }
+
+    public function markAsReviewedByTienda(int $reporteId, int $proveedorId, string $tienda): void
+    {
+        $proveedor = Proveedor::find($proveedorId);
+        if (!$proveedor) {
+            session()->flash('info', 'Proveedor no encontrado.');
+            return;
+        }
+
+        $assignedTiendas = ProveedorTiendaAssignment::where('proveedor_id', $proveedorId)->pluck('tienda_nombre');
+        if ($assignedTiendas->isNotEmpty() && !$assignedTiendas->contains($tienda)) {
+            session()->flash('error', 'Operación no permitida. Esta tienda no está asignada a este proveedor.');
+            return;
+        }
+
+        $articuloCodes = $proveedor->articulos()->pluck('cod_articulo');
+        if ($articuloCodes->isEmpty()) {
+            session()->flash('info', 'No se encontraron artículos asociados para la actualización.');
+            return;
+        }
+
+        $updatedCount = Venta::where('id_reporte', $reporteId)
+            ->whereIn('cod_articulo', $articuloCodes)
+            ->where('tienda', $tienda)
+            ->whereIn('status', ['pendiente', 'facturado', 'devuelto', 'pagado']) // Puede ser revisado en cualquier estado
+            ->update(['status' => 'revisado']);
+ 
+        if ($updatedCount > 0) {
+            session()->flash('message', "¡Ventas de la tienda '{$tienda}' marcadas como revisadas! ({$updatedCount} ventas actualizadas).");
+        } else {
+            session()->flash('info', "No se encontraron ventas para actualizar a 'revisado'.");
+        }
+
+        ReporteProveedorFactura::updateOrCreate(
+            ['id_reporte' => $reporteId, 'id_proveedor' => $proveedorId, 'tienda' => $tienda],
+            ['status' => 'revisado', 'observacion_devolucion' => null]
+        );
 
         $this->loadGroupedReports();
     }
@@ -332,15 +375,78 @@ $tiendasDetails = $ventasPorProveedor->groupBy('tienda')->map(function ($ventasP
             return;
         }
 
+        // Obtenemos los códigos de artículo asociados al proveedor.
+        // Asegúrate de que la relación 'articulos' esté definida en el modelo Proveedor.
         $articuloCodes = $proveedor->articulos()->pluck('cod_articulo');
-        Venta::where('id_reporte', $this->devolutionReporteId)
+        \Log::debug('Códigos de artículo del proveedor: ' . json_encode($articuloCodes));
+        
+        // --- INICIO: LOGS DE DEPURACIÓN ADICIONALES ---
+        \Log::debug('Buscando ventas para devolver con los siguientes parámetros:');
+        \Log::debug('Reporte ID: ' . $this->devolutionReporteId);
+        \Log::debug('Tienda: ' . $this->devolutionTienda);
+        \Log::debug('Estados permitidos: pendiente, facturado, revisado');
+        // --- FIN: LOGS DE DEPURACIÓN ADICIONALES ---
+
+        // Obtenemos las ventas para actualizarlas individualmente y disparar el observer
+        $ventasParaDevolver = Venta::where('id_reporte', $this->devolutionReporteId)
             ->whereIn('cod_articulo', $articuloCodes)
             ->where('tienda', $this->devolutionTienda)
-            ->update([
+            ->whereIn('status', ['pendiente', 'facturado', 'revisado']) // Solo devolvemos lo que no esté ya pagado o devuelto
+            ->get();
+
+        if ($ventasParaDevolver->isNotEmpty()) {
+            \Log::debug('Se encontraron ' . $ventasParaDevolver->count() . ' ventas para devolver. Procediendo a actualizar y enviar correo.');
+            // Actualizamos el estado de las ventas a 'devuelto'
+            Venta::whereIn('id', $ventasParaDevolver->pluck('id'))->update([
                 'status' => 'devuelto',
                 'observacion_devolucion' => $this->devolutionObservation,
             ]);
 
+            // Si el proveedor tiene un email, procedemos a notificarle
+            if ($proveedor && $proveedor->correo) {
+                $reporte = Reporte::find($this->devolutionReporteId);
+                \Log::debug('Intentando enviar correo a: ' . $proveedor->correo);
+                \Log::debug('Datos del reporte para el correo: ' . json_encode($reporte));
+
+                $datosCorreo = [
+                    'proveedorNombre' => $proveedor->proveedor, // Usamos el nombre del proveedor desde el modelo
+                    'reporteId' => $reporte->id ?? 'N/A',
+                    'fechaDesde' => $reporte ? Carbon::parse($reporte->fecha_desde)->format('d/m/Y') : 'N/A',
+                    'fechaHasta' => $reporte ? Carbon::parse($reporte->fecha_hasta)->format('d/m/Y') : 'N/A',
+                    'tiendaNombre' => $this->devolutionTienda,
+                    'observacion' => $this->devolutionObservation,
+                ];
+
+                try {
+                    // CAMBIO: Usamos send() para enviar el correo de forma síncrona y facilitar la depuración.
+                    // Si esto funciona, podemos volver a queue() y asegurarnos de que el worker de colas esté activo.
+                    Mail::to($proveedor->correo)->send(new FacturaDevueltaMail(
+                        $datosCorreo['proveedorNombre'],
+                        $datosCorreo['reporteId'],
+                        $datosCorreo['fechaDesde'],
+                        $datosCorreo['fechaHasta'],
+                        $datosCorreo['tiendaNombre'],
+                        $datosCorreo['observacion']
+                    ));
+                    \Log::info('Correo de devolución enviado exitosamente para el proveedor: ' . $proveedor->correo);
+
+                    session()->flash('message', "Factura de la tienda marcada como correcta. Se envió un correo de notificación al proveedor.");
+                } catch (\Exception $e) {
+                    \Log::error('Error al encolar correo de devolución: ' . $e->getMessage());
+                    session()->flash('error', 'ERROR AL ENVIAR CORREO: ' . $e->getMessage());
+                }
+            } else {
+                \Log::warning('No se envió el correo porque el proveedor ID ' . $proveedor->id . ' (' . $proveedor->proveedor . ') no tiene un email registrado.');
+                session()->flash('info', "La devolución se procesó, pero no se pudo enviar el correo porque el proveedor no tiene un email registrado.");
+            }
+        } else {
+            \Log::debug('No se encontraron ventas que coincidan con los criterios para la devolución.');
+            session()->flash('info', "No se encontraron ventas para devolver en la tienda '{$this->devolutionTienda}'.");
+            $this->closeDevolutionModal();
+            return;
+        }
+
+        // Creamos o actualizamos el registro de la factura para reflejar la devolución
         ReporteProveedorFactura::updateOrCreate(
             [
                 'id_reporte' => $this->devolutionReporteId,
@@ -353,7 +459,6 @@ $tiendasDetails = $ventasPorProveedor->groupBy('tienda')->map(function ($ventasP
             ]
         );
 
-        session()->flash('message', "Factura de la tienda '{$this->devolutionTienda}' marcada como devuelta.");
         $this->closeDevolutionModal();
         $this->loadGroupedReports();
     }

@@ -43,7 +43,7 @@
         <x-select
             label="Artículo"
             placeholder="Filtrar por artículo"
-            option-label="label"
+            option-label="label"      
             option-value="value"
             :options="$articulosDisponibles"
             wire:model.live="selectedArticuloCod"
